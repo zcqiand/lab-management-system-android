@@ -21,6 +21,7 @@ internal class ReadyNav(
 @Composable
 internal fun ReadyRouter(
     nav: ReadyNav,
+    backendLabel: String,
     onOpen: (String?) -> Unit,
     onLogout: () -> Unit,
 ) {
@@ -43,10 +44,9 @@ internal fun ReadyRouter(
         )
     else ->
         AccountScreen(
-            vm = nav.vm,
-            ready = nav.ready,
-            user = nav.user,
-            onOpen = onOpen,
+            nav = nav,
+            backendLabel = backendLabel,
+            onOpen = { onOpen(it) },
             onLogout = onLogout,
         )
   }

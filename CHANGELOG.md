@@ -6,6 +6,19 @@
 
 ## [Unreleased]
 
+- **首页仪表盘化 UI 批（2026-12-11 用户令：「首页界面太简单单调，请设计一般应用的界面」）**：
+  - 首页（HomeScreen=AccountScreen）重设计：顶栏（「实验室管理」标题、当前前后端只读
+    徽标（KnownBackends 标签表）、右上「退出登录」TextButton）；用户资料卡（圆形头像
+    （昵称/用户名首字符）、用户名/昵称、租户 chip、租户成员弱化区——切换功能原样保留）；
+    工作台 2×2 入口卡网格（接样列表/任务分配/报告审核/报告批准，路由键与 onOpen
+    目标不变——IA 零变化）。
+  - 零新依赖：Compose BOM 2026.09 下 material-icons-core 非 material3 传递依赖，
+    入口图标改字符图标（接/派/审/批 tonal 圆角方块），退出改文本钮。
+  - 结构：仪表盘组件拆新文件 `HomeDashboard.kt`（AccountScreen 改收 ReadyNav 包，
+    internal 化）；ReadyRouter 增 backendLabel 参数（AppRoot 从 selector.selectedKey
+    解析标签）；MainActivity.kt 回归装配层。整屏 verticalScroll 防小屏溢出。
+  - UI-only：不碰树/trace/fn 锚/路由语义/SessionStore/ApiGlue；POC 遗留
+    （Manifest/debug/handoff.json/maestro）未动。
 - **T7 登录态后端选择器（终审 With fixes 收尾）**：
   - `9a8d7cd` feat(login)：登录态后端选择器——七栈注册表对齐 web 切换器正典 1.C-1/1.B㉒
     （配置页裸 URL 文本框退役，保存即选定，真切换清会话）。
