@@ -68,7 +68,9 @@ internal fun AccountScreen(
   ) {
     HomeTopBar(backendLabel = backendLabel, busy = busy, onLogout = onLogout)
     Spacer(modifier = Modifier.height(16.dp))
-    ProfileCard(vm = nav.vm, ready = nav.ready, user = nav.user, tenants = tenants, busy = busy)
+    ProfileCard(ready = nav.ready, user = nav.user)
+    Spacer(modifier = Modifier.height(8.dp))
+    TenantBar(vm = nav.vm, ready = nav.ready, tenants = tenants, busy = busy)
     Spacer(modifier = Modifier.height(16.dp))
     Text(
         text = "工作台",
@@ -106,42 +108,65 @@ private fun HomeTopBar(backendLabel: String, busy: Boolean, onLogout: () -> Unit
   }
 }
 
-/** 用户资料卡：圆形头像（昵称/用户名首字符）+ 用户名 + 租户 chip + 租户成员弱化区。 */
+/** 用户资料卡：圆形头像（昵称/用户名首字符）+ 主名一行（2026-12-11 验收二轮：卡内只留这两件）。 */
 @Composable
-private fun ProfileCard(
+private fun ProfileCard(ready: SessionState.Ready, user: WhoamiUser?) {
+  Card(modifier = Modifier.fillMaxWidth()) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(16.dp),
+    ) {
+      HomeAvatar(initial = avatarInitial(user = user, ready = ready))
+      Spacer(modifier = Modifier.width(12.dp))
+      // 主名一行（昵称优先、退回用户名，不显示重复小字）
+      Text(
+          text = user?.displayName?.takeIf { it.isNotBlank() } ?: ready.username,
+          style = MaterialTheme.typography.titleLarge,
+          modifier = Modifier.weight(1f),
+      )
+    }
+  }
+}
+
+/** 租户条（资料卡下方低调行，租户信息/切换功能不删只降级：当前租户+成员数；多租户点选切换）。 */
+@Composable
+private fun TenantBar(
     vm: AuthViewModel,
     ready: SessionState.Ready,
-    user: WhoamiUser?,
     tenants: List<TenantItem>,
     busy: Boolean,
 ) {
+  val scope = rememberCoroutineScope()
   Card(modifier = Modifier.fillMaxWidth()) {
-    Column(modifier = Modifier.padding(16.dp)) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        HomeAvatar(initial = avatarInitial(user = user, ready = ready))
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-          // 主名一行（昵称优先、退回用户名）；小字副行仅在昵称与用户名不同时才显示（2026-12-11 验收反馈）
-          val displayName = user?.displayName?.takeIf { it.isNotBlank() }
-          Text(
-              text = displayName ?: ready.username,
-              style = MaterialTheme.typography.titleLarge,
-          )
-          if (displayName != null && displayName != ready.username) {
-            Text(
-                text = ready.username,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+      Text(
+          text =
+              if (tenants.isEmpty()) {
+                "租户 — · 无成员关系"
+              } else {
+                "租户 ${currentTenantName(tenants = tenants, tenantId = ready.tenantId ?: "")} · 成员 ${tenants.size}"
+              },
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      tenants
+          .filter { it.tenantId != ready.tenantId }
+          .forEach { t ->
+            TextButton(
+                onClick = { scope.launch { vm.switchTenant(t.tenantId) } },
+                enabled = !busy,
+            ) {
+              Text(
+                  text =
+                      buildString {
+                        append("切换到 ")
+                        append(t.name ?: t.tenantId)
+                        t.detail?.let { append("（$it）") }
+                      },
+                  style = MaterialTheme.typography.bodySmall,
+              )
+            }
           }
-          ready.tenantId?.let { tenantId ->
-            Spacer(modifier = Modifier.height(6.dp))
-            TenantChip(name = currentTenantName(tenants = tenants, tenantId = tenantId))
-          }
-        }
-      }
-      Spacer(modifier = Modifier.height(12.dp))
-      TenantMemberArea(vm = vm, ready = ready, tenants = tenants, busy = busy)
     }
   }
 }
@@ -160,19 +185,6 @@ private fun HomeAvatar(initial: String) {
         text = initial,
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onPrimary,
-    )
-  }
-}
-
-/** 租户 chip（资料卡内，secondaryContainer 弱化面）。 */
-@Composable
-private fun TenantChip(name: String) {
-  Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-    Text(
-        text = name,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
     )
   }
 }
@@ -229,48 +241,6 @@ private fun HomeEntryCard(entry: HomeEntry, onClick: () -> Unit, modifier: Modif
           text = entry.subtitle,
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-    }
-  }
-}
-
-/** 租户成员弱化区（资料卡内重排，功能不变：点选切换，当前带 ✓，busy 禁点防连击）。 */
-@Composable
-private fun TenantMemberArea(
-    vm: AuthViewModel,
-    ready: SessionState.Ready,
-    tenants: List<TenantItem>,
-    busy: Boolean,
-) {
-  val scope = rememberCoroutineScope()
-  Text(
-      text = "租户成员（${tenants.size}）",
-      style = MaterialTheme.typography.labelLarge,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-  )
-  if (tenants.isEmpty()) {
-    Text(
-        text = "无成员关系",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-  }
-  tenants.forEach { t ->
-    val isCurrent = t.tenantId == ready.tenantId
-    TextButton(
-        onClick = { scope.launch { vm.switchTenant(t.tenantId) } },
-        enabled = !busy && !isCurrent,
-    ) {
-      Text(
-          text =
-              buildString {
-                append(t.name ?: t.tenantId)
-                if (isCurrent) {
-                  append(" ✓")
-                }
-                t.detail?.let { append("（$it）") }
-              },
-          style = MaterialTheme.typography.bodySmall,
       )
     }
   }
