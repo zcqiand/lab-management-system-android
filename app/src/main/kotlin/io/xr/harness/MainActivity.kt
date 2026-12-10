@@ -117,6 +117,10 @@ fun AppRoot() {
   val user by vm.user.collectAsState()
   // 就绪后子屏路由（null=账户页）：receipts=接样列表 / assign=任务分配 / review=报告审核 / approval=报告批准
   var screen by remember { mutableStateOf<String?>(null) }
+  // 登录页后端选择展示态（复核 Important-1）：selectedKey 是普通 getter 非 Compose state，
+  // 切换后须经此状态前进触发重组； NeedsLogin→NeedsLogin 等值 StateFlow 被 dedupe 不发
+  // （refreshSession 只对齐会话流，不驱动展示态）。
+  var loginBackendKey by remember { mutableStateOf(selector.selectedKey) }
 
   // 启动自愈：持久化会话 whoami 校验，失败即清密回登录
   LaunchedEffect(Unit) { vm.restore() }
@@ -128,6 +132,7 @@ fun AppRoot() {
             isProd = selector.isProd,
             onConfirm = { key ->
               selector.select(key)
+              loginBackendKey = key
               vm.refreshSession()
             },
         )
@@ -135,9 +140,13 @@ fun AppRoot() {
         LoginScreen(
             vm = vm,
             onReconfigure = { vm.reconfigure() },
-            backendKey = selector.selectedKey,
+            backendKey = loginBackendKey,
             isProd = selector.isProd,
-            onSwitchBackend = { key -> selector.select(key) },
+            onSwitchBackend = { key ->
+              selector.select(key)
+              loginBackendKey = selector.selectedKey
+              vm.refreshSession()
+            },
         )
     is SessionState.Ready ->
         ReadyRouter(
