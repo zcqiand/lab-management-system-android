@@ -121,17 +121,19 @@ private fun ProfileCard(
         HomeAvatar(initial = avatarInitial(user = user, ready = ready))
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-          Text(text = ready.username, style = MaterialTheme.typography.titleLarge)
-          user
-              ?.displayName
-              ?.takeIf { it.isNotBlank() }
-              ?.let { displayName ->
-                Text(
-                    text = displayName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-              }
+          // 主名一行（昵称优先、退回用户名）；小字副行仅在昵称与用户名不同时才显示（2026-12-11 验收反馈）
+          val displayName = user?.displayName?.takeIf { it.isNotBlank() }
+          Text(
+              text = displayName ?: ready.username,
+              style = MaterialTheme.typography.titleLarge,
+          )
+          if (displayName != null && displayName != ready.username) {
+            Text(
+                text = ready.username,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
           ready.tenantId?.let { tenantId ->
             Spacer(modifier = Modifier.height(6.dp))
             TenantChip(name = currentTenantName(tenants = tenants, tenantId = tenantId))
