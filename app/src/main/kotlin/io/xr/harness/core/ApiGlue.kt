@@ -1,6 +1,9 @@
 package io.xr.harness.core
 
 import io.ktor.client.HttpClientConfig
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.engine.cio.CIO
+import io.ktor.client.engine.cio.CIOEngineConfig
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.plugins.auth.providers.bearer
@@ -64,6 +67,22 @@ object ApiGlue {
   val json = Json { ignoreUnknownKeys = true }
 
   private const val SCHEME_DELIMITER_LEN = 3
+
+  /**
+   * 连接池 keepAlive 钉 4s（infra，2026-12-11 死连接缺陷修复）：node 系后端（nextjs/fastapi）默认 5s 关空闲连接， CIO 默认
+   * keepAliveTime 恰也是 5000ms（javap ktor 3.6.0 实证），同界竞速 + 模拟器 NAT 吞服务器半关信号 → 池中死连接被反复复用 → 10s
+   * 读超时（「登录成功、后续请求全超时」）。 4s < 5s：池先于服务器淘汰；Kestrel（5204 dotnet，130s keep-alive）不受影响。
+   * ApiGlueKeepAliveTest 守此界。
+   */
+  private const val CONNECTION_KEEP_ALIVE_MS = 4_000L
+
+  /** CIO 引擎配置单源：keepAlive 钉死，其余照默认（connectTimeout/socketTimeout 不动）。 */
+  fun applyCioEngineConfig(config: CIOEngineConfig) {
+    config.endpoint.keepAliveTime = CONNECTION_KEEP_ALIVE_MS
+  }
+
+  /** 生成 Api 的 engine 位：默认引擎（无 engine）与 node 系后端同界，各 Wire 传本工厂产自有 engine（随 client 生灭无共享态）。 */
+  fun httpClientEngine(): HttpClientEngine = CIO.create { applyCioEngineConfig(this) }
 
   /** swift normalizeBaseURL 同构：trim、去尾斜杠、scheme+host 必需，非法即抛。 */
   fun normalizeBaseURL(raw: String): String {

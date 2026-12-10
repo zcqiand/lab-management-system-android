@@ -55,6 +55,7 @@ private fun reportNamesApi(
   val baseUrl = store.baseUrl ?: throw AuthError.ClientNotConfigured()
   return ReportNamesApi(
       baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
+      httpClientEngine = ApiGlue.httpClientEngine(),
       httpClientConfig = ApiGlue.bearerClientConfig(tokens),
   )
 }
@@ -66,6 +67,7 @@ private fun samplesExtApi(
   val baseUrl = store.baseUrl ?: throw AuthError.ClientNotConfigured()
   return SamplesApi(
       baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
+      httpClientEngine = ApiGlue.httpClientEngine(),
       httpClientConfig = ApiGlue.bearerClientConfig(tokens),
   )
 }

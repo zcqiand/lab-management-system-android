@@ -274,9 +274,12 @@ private fun TenantMemberArea(
   }
 }
 
-/** 头像首字符：昵称优先、退回用户名，空值兜底「·」。 */
+/** 头像首字符：昵称优先（空串不回退陷阱——takeIf 防 displayName="" 时头像空「·」）、退回用户名，空值兜底「·」。 */
 private fun avatarInitial(user: WhoamiUser?, ready: SessionState.Ready): String =
-    (user?.displayName ?: ready.username).trim().firstOrNull()?.uppercase() ?: "·"
+    (user?.displayName?.takeIf { it.isNotBlank() } ?: ready.username)
+        .trim()
+        .firstOrNull()
+        ?.uppercase() ?: "·"
 
 /** 当前租户显示名：成员表真值优先，退回租户 ID。 */
 private fun currentTenantName(tenants: List<TenantItem>, tenantId: String): String =

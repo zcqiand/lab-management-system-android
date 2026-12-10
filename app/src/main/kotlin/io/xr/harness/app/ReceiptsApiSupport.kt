@@ -16,6 +16,7 @@ internal fun receiptsApi(
   val baseUrl = store.baseUrl ?: throw AuthError.ClientNotConfigured()
   return ReceiptsApi(
       baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
+      httpClientEngine = ApiGlue.httpClientEngine(),
       httpClientConfig = ApiGlue.bearerClientConfig(tokens),
   )
 }

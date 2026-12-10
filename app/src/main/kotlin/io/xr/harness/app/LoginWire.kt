@@ -33,6 +33,7 @@ fun loginSeam(
         val authApi =
             AuthApi(
                 baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
+                httpClientEngine = ApiGlue.httpClientEngine(),
                 httpClientConfig = ApiGlue.bearerClientConfig(tokens),
             )
         val resp = authApi.authNativeLogin(LoginRequest(username = username, password = password))
@@ -81,6 +82,7 @@ fun whoamiSeam(
         val authApi =
             AuthApi(
                 baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
+                httpClientEngine = ApiGlue.httpClientEngine(),
                 httpClientConfig = ApiGlue.bearerClientConfig(tokens),
             )
         val resp = authApi.authGetCurrentUser()
@@ -116,6 +118,7 @@ fun logoutSeam(
       try {
         AuthApi(
                 baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
+                httpClientEngine = ApiGlue.httpClientEngine(),
                 httpClientConfig = ApiGlue.bearerClientConfig(tokens),
             )
             .authLogout(AuthLogoutRequest(token = access))
@@ -140,6 +143,7 @@ fun listTenantsSeam(
         val authApi =
             AuthApi(
                 baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
+                httpClientEngine = ApiGlue.httpClientEngine(),
                 httpClientConfig = ApiGlue.bearerClientConfig(tokens),
             )
         val resp = authApi.authGetCurrentUser()
@@ -178,6 +182,7 @@ fun switchTenantSeam(
         val authApi =
             AuthApi(
                 baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
+                httpClientEngine = ApiGlue.httpClientEngine(),
                 httpClientConfig = ApiGlue.bearerClientConfig(tokens),
             )
         val resp = authApi.authSwitchTenant(SwitchTenantRequest(tenantId = tenantId))
