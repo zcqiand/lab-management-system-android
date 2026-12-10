@@ -102,7 +102,7 @@ private fun SampleExtFieldRow(
   }
 }
 
-/** select 选项钮行（DataEntryScreens PickerSection 同款：选中带 ✓）。 */
+/** select 选项钮行（PickerSection 同款：选中带 ✓）。 */
 @Composable
 private fun SampleExtSelectOptions(
     field: ExtFieldDef,
