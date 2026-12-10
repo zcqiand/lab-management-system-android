@@ -18,7 +18,11 @@ android {
     versionName = "0.1.0"
   }
 
-  buildFeatures { compose = true }
+  buildFeatures {
+    compose = true
+    // Task 7 后端选择器：prod 判定读 BUILD_TYPE（release 构建落家族域名表，禁 localhost）
+    buildConfig = true
+  }
 
   // 骨架期不出 release 件；assembleDebug 是 L3 诚实断言，签名配置 Phase 1+ 再立
   buildTypes { release { isMinifyEnabled = false } }

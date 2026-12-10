@@ -39,7 +39,7 @@ import io.xr.harness.app.loginSeam
 import io.xr.harness.app.logoutSeam
 import io.xr.harness.app.switchTenantSeam
 import io.xr.harness.app.whoamiSeam
-import io.xr.harness.core.ApiGlue
+import io.xr.harness.core.BackendSelector
 import io.xr.harness.core.SessionState
 import io.xr.harness.core.SessionStore
 import io.xr.harness.core.TenantItem
@@ -94,6 +94,17 @@ private fun rememberAuthViewModel(store: SessionStore, tokens: TokenHolder): Aut
   }
 }
 
+/** 后端选择器组合（Task 7）：prod 判定读 BUILD_TYPE（release 落家族域名表，禁 localhost）。 */
+@Composable
+private fun rememberBackendSelector(
+    prefsStore: SharedPreferencesStore,
+    store: SessionStore,
+    tokens: TokenHolder,
+): BackendSelector {
+  val isProd = BuildConfig.BUILD_TYPE == "release"
+  return remember { BackendSelector(prefsStore, store, tokens, isProdBuild = isProd) }
+}
+
 @Composable
 fun AppRoot() {
   val context = LocalContext.current
@@ -101,6 +112,7 @@ fun AppRoot() {
   val store = remember { SessionStore(prefsStore, tokenStore) }
   val scope = rememberCoroutineScope()
   val vm = rememberAuthViewModel(store, tokens)
+  val selector = rememberBackendSelector(prefsStore, store, tokens)
   val session by vm.session.collectAsState()
   val user by vm.user.collectAsState()
   // 就绪后子屏路由（null=账户页）：receipts=接样列表 / assign=任务分配 / review=报告审核 / approval=报告批准
@@ -112,8 +124,10 @@ fun AppRoot() {
   when (val s = session) {
     is SessionState.NeedsSetup ->
         ConfigScreen(
-            onSave = { baseUrl ->
-              store.saveConfig(baseUrl)
+            selectedKey = selector.selectedKey,
+            isProd = selector.isProd,
+            onConfirm = { key ->
+              selector.select(key)
               vm.refreshSession()
             },
         )
@@ -121,42 +135,34 @@ fun AppRoot() {
         LoginScreen(
             vm = vm,
             onReconfigure = { vm.reconfigure() },
+            backendKey = selector.selectedKey,
+            isProd = selector.isProd,
+            onSwitchBackend = { key -> selector.select(key) },
         )
     is SessionState.Ready ->
-        when (screen) {
-          "receipts" -> ReceiptsScreen(onBack = { screen = null }, store = store, tokens = tokens)
-          "assign" -> AssignQueueScreen(onBack = { screen = null }, store = store, tokens = tokens)
-          "review" ->
-              ReportPhaseQueueScreen(
-                  phase = ReportPhase.Review,
-                  onBack = { screen = null },
-                  store = store,
-                  tokens = tokens,
-              )
-          "approval" ->
-              ReportPhaseQueueScreen(
-                  phase = ReportPhase.Approval,
-                  onBack = { screen = null },
-                  store = store,
-                  tokens = tokens,
-              )
-          else ->
-              AccountScreen(
-                  vm = vm,
-                  ready = s,
-                  user = user,
-                  onOpen = { screen = it },
-                  onLogout = { scope.launch { vm.logout() } },
-              )
-        }
+        ReadyRouter(
+            nav =
+                ReadyNav(
+                    screen = screen,
+                    ready = s,
+                    vm = vm,
+                    user = user,
+                    store = store,
+                    tokens = tokens,
+                ),
+            onOpen = { screen = it },
+            onLogout = { scope.launch { vm.logout() } },
+        )
   }
 }
 
-/** lab 无 clientId（登录代理化 REQ-2026-023）：配置页只填 API 地址（SSO clientId 归 SSO 刀）。 */
+/**
+ * 配置页（lab 无 clientId，登录代理化 REQ-2026-023）：Task 7 裸「API 地址」文本框退役， 换注册表后端选择器（七栈，当前高亮）——保存即选定（选定落
+ * baseURL，真切换清会话）。
+ */
 @Composable
-fun ConfigScreen(onSave: (String) -> Unit) {
-  var baseUrl by remember { mutableStateOf("") }
-  var error by remember { mutableStateOf<String?>(null) }
+fun ConfigScreen(selectedKey: String, isProd: Boolean, onConfirm: (String) -> Unit) {
+  var picked by remember { mutableStateOf(selectedKey) }
 
   Column(
       modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -164,36 +170,23 @@ fun ConfigScreen(onSave: (String) -> Unit) {
   ) {
     Text(text = "配置", style = MaterialTheme.typography.headlineMedium)
     Spacer(modifier = Modifier.height(16.dp))
-    OutlinedTextField(
-        value = baseUrl,
-        onValueChange = { baseUrl = it },
-        label = { Text(text = "API 地址") },
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true,
-    )
-    error?.let {
-      Spacer(modifier = Modifier.height(8.dp))
-      Text(text = it, color = MaterialTheme.colorScheme.error)
-    }
+    BackendPickerSection(selectedKey = picked, isProd = isProd, onPick = { picked = it })
     Spacer(modifier = Modifier.height(16.dp))
-    Button(
-        onClick = {
-          try {
-            onSave(ApiGlue.normalizeBaseURL(baseUrl))
-          } catch (e: IllegalArgumentException) {
-            error = e.message
-          }
-        },
-        enabled = baseUrl.isNotBlank(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    Button(onClick = { onConfirm(picked) }, modifier = Modifier.fillMaxWidth()) {
       Text(text = "保存")
     }
   }
 }
 
+/** 登录页（Task 7 加「切换后端」下拉挂载）：用户名/密码 + 登录 + 后端切换 + 重新配置。 */
 @Composable
-fun LoginScreen(vm: AuthViewModel, onReconfigure: () -> Unit) {
+fun LoginScreen(
+    vm: AuthViewModel,
+    onReconfigure: () -> Unit,
+    backendKey: String,
+    isProd: Boolean,
+    onSwitchBackend: (String) -> Unit,
+) {
   val scope = rememberCoroutineScope()
   val phase by vm.phase.collectAsState()
   var username by remember { mutableStateOf("") }
@@ -236,6 +229,12 @@ fun LoginScreen(vm: AuthViewModel, onReconfigure: () -> Unit) {
     ) {
       Text(text = if (busy) "登录中…" else "登录")
     }
+    Spacer(modifier = Modifier.height(8.dp))
+    BackendSwitcherSection(
+        backendKey = backendKey,
+        isProd = isProd,
+        onSwitch = onSwitchBackend,
+    )
     TextButton(onClick = onReconfigure, enabled = !busy) { Text(text = "重新配置") }
   }
 }
