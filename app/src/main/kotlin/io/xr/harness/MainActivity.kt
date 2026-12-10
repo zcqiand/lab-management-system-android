@@ -283,7 +283,6 @@ fun ReceiptsScreen(onBack: () -> Unit, store: SessionStore, tokens: TokenHolder)
       ReceiptsListScreen(
           onBack = onBack,
           onOpen = { detailId = it },
-          onCreate = { form = ReceiptFormTarget(null, ReceiptFormFields()) },
           store = store,
           tokens = tokens,
       )

@@ -37,11 +37,10 @@ import io.xr.harness.ui.AuthPhase
 import io.xr.harness.ui.AuthViewModel
 import kotlinx.coroutines.launch
 
-/** 工作台入口卡描述（2×2 网格数据面：IA 四入口路由键不变；icon=入口字字符图标）。 */
+/** 工作台入口卡描述（2×2 网格数据面：IA 四入口路由键不变；icon=入口字字符图标；描述副行退役，2026-12-11 用户令）。 */
 private data class HomeEntry(
     val routeKey: String,
     val title: String,
-    val subtitle: String,
     val glyph: String,
 )
 
@@ -193,10 +192,10 @@ private fun HomeAvatar(initial: String) {
 private fun HomeEntryGrid(onOpen: (String) -> Unit) {
   val entries =
       listOf(
-          HomeEntry("receipts", "接样列表", "样品接收登记与查询", "接"),
-          HomeEntry("assign", "任务分配", "检测任务派发与跟踪", "派"),
-          HomeEntry("review", "报告审核", "审核队列处理", "审"),
-          HomeEntry("approval", "报告批准", "批准队列处理", "批"),
+          HomeEntry("receipts", "接样列表", "接"),
+          HomeEntry("assign", "任务分配", "派"),
+          HomeEntry("review", "报告审核", "审"),
+          HomeEntry("approval", "报告批准", "批"),
       )
   entries.chunked(2).forEach { row ->
     Row(
@@ -235,12 +234,6 @@ private fun HomeEntryCard(entry: HomeEntry, onClick: () -> Unit, modifier: Modif
       }
       Spacer(modifier = Modifier.height(12.dp))
       Text(text = entry.title, style = MaterialTheme.typography.titleMedium)
-      Spacer(modifier = Modifier.height(4.dp))
-      Text(
-          text = entry.subtitle,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
     }
   }
 }

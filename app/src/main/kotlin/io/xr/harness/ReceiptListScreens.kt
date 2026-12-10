@@ -43,14 +43,13 @@ import io.xr.lab.shared.models.SampleReceipt
 import kotlinx.coroutines.launch
 
 /**
- * 接样单列表屏全家（swift ReceiptListView 同构，M03.F01.I01/I04）：三态过滤 + 关键字 + 分页 + 行进详情 + 新建 + 多选提交。 act 提交走
+ * 接样单列表屏全家（swift ReceiptListView 同构，M03.F01.I01/I04）：三态过滤 + 关键字 + 分页 + 行进详情 + 多选提交。 act 提交走
  * ReceivingFlowViewModel（选区/身份守卫，M03.F01.I08），逐单结果 apply 回填阶段，业务失败按单红字呈现。
  */
 @Composable
 internal fun ReceiptsListScreen(
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
-    onCreate: () -> Unit,
     store: SessionStore,
     tokens: TokenHolder,
 ) {
@@ -76,7 +75,7 @@ internal fun ReceiptsListScreen(
   LaunchedEffect(Unit) { vm.load(filter, keyword) }
 
   Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-    ReceiptsListHeader(onBack, onCreate, isLoading)
+    ReceiptsListHeader(onBack, isLoading)
     ReceiptsFilterRow(
         selected = filter,
         isLoading = isLoading,
@@ -191,13 +190,12 @@ private fun ColumnScope.ReceiptsItemsList(
   }
 }
 
-/** 列表头行：返回 / 标题 / 新建。 */
+/** 列表头行：返回 / 标题（新建入口退役，2026-12-11 用户令——列表只读面）。 */
 @Composable
-private fun ReceiptsListHeader(onBack: () -> Unit, onCreate: () -> Unit, isLoading: Boolean) {
+private fun ReceiptsListHeader(onBack: () -> Unit, isLoading: Boolean) {
   Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Button(onClick = onBack, enabled = !isLoading) { Text(text = "返回") }
     Text(text = "接样单", style = MaterialTheme.typography.headlineMedium)
-    TextButton(onClick = onCreate, enabled = !isLoading) { Text(text = "新建") }
   }
 }
 
