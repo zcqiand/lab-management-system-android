@@ -243,6 +243,7 @@ fun LoginScreen(
         backendKey = backendKey,
         isProd = isProd,
         onSwitch = onSwitchBackend,
+        busy = busy,
     )
     TextButton(onClick = onReconfigure, enabled = !busy) { Text(text = "重新配置") }
   }
