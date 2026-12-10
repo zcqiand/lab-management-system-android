@@ -19,6 +19,8 @@
     解析标签）；MainActivity.kt 回归装配层。整屏 verticalScroll 防小屏溢出。
   - UI-only：不碰树/trace/fn 锚/路由语义/SessionStore/ApiGlue；POC 遗留
     （Manifest/debug/handoff.json/maestro）未动。
+  - 验收反馈小改（`dc07c1c`）：资料卡主名一行化——主名=昵称优先退回用户名，
+    username 小字副行仅在昵称与用户名不同时才显示（防重复行）。
 - **T7 登录态后端选择器（终审 With fixes 收尾）**：
   - `9a8d7cd` feat(login)：登录态后端选择器——七栈注册表对齐 web 切换器正典 1.C-1/1.B㉒
     （配置页裸 URL 文本框退役，保存即选定，真切换清会话）。
