@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * ReportPhase 单测（swift ReportPhaseTests 同构）：本刀唯一新事 = 阶段描述映射 （阶段 → flowStatus 钉态 / 页标题 /
- * submit 按钮文案）；队列与 act 全复用既有缝 （ReceiptsViewModel.load 预设 + ReceivingFlowViewModel，刀 7/8 已各自钉死，不重复）。
+ * ReportPhase 单测（swift ReportPhaseTests 同构）：本刀唯一新事 = 阶段描述映射 （阶段 → flowStatus 钉态 / 页标题 / submit
+ * 按钮文案）；队列与 act 全复用既有缝 （ReceiptsViewModel.load 预设 + ReceivingFlowViewModel，刀 7/8 已各自钉死，不重复）。
  * F03/F07/F08 已废弃（ADR-0059）：本面只钉审核/批准两阶段，发放/归档仅存 ReportWire 分支不另测。
  */
 class ReportPhaseTest {

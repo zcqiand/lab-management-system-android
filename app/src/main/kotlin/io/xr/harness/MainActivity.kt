@@ -77,13 +77,10 @@ private fun rememberSessionStores(
   return Triple(prefsStore, tokenStore, tokens)
 }
 
+/** 认证 VM 组合（五 seam 注入）：AppRoot 瘦身（detekt LongMethod 收口，ADR-0059 批）。 */
 @Composable
-fun AppRoot() {
-  val context = LocalContext.current
-  val (prefsStore, tokenStore, tokens) = rememberSessionStores(context)
-  val store = remember { SessionStore(prefsStore, tokenStore) }
-  val scope = rememberCoroutineScope()
-  val vm = remember {
+private fun rememberAuthViewModel(store: SessionStore, tokens: TokenHolder): AuthViewModel {
+  return remember {
     AuthViewModel(
         store,
         AuthViewModel.Seams(
@@ -95,6 +92,15 @@ fun AppRoot() {
         ),
     )
   }
+}
+
+@Composable
+fun AppRoot() {
+  val context = LocalContext.current
+  val (prefsStore, tokenStore, tokens) = rememberSessionStores(context)
+  val store = remember { SessionStore(prefsStore, tokenStore) }
+  val scope = rememberCoroutineScope()
+  val vm = rememberAuthViewModel(store, tokens)
   val session by vm.session.collectAsState()
   val user by vm.user.collectAsState()
   // 就绪后子屏路由（null=账户页）：receipts=接样列表 / assign=任务分配 / review=报告审核 / approval=报告批准
