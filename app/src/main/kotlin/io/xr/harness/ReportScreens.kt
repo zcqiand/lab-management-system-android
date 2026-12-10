@@ -40,51 +40,9 @@ import io.xr.lab.shared.models.FlowActionResult
 import io.xr.lab.shared.models.SampleReceipt
 import kotlinx.coroutines.launch
 
-/**
- * 报告屏全家（swift ReportPhaseView 同构，M03.F05~F08，REQ-2026-006）：一个队列屏按 ReportPhase 档位
- * 参数化复用，不复制四份；队列钉本阶段环节，行上三动作（本阶段 submit / 退回 / 撤回）走 phase act 统一端点 （operator=真会话身份）；发放报告编号后端 act
- * 语义生成，行上只显示 reportCode。
- */
-@Composable
-internal fun ReportHomeScreen(onBack: () -> Unit, store: SessionStore, tokens: TokenHolder) {
-  var phase by remember { mutableStateOf<ReportPhase?>(null) }
-
-  val target = phase
-  if (target != null) {
-    ReportPhaseQueueScreen(
-        phase = target,
-        onBack = { phase = null },
-        store = store,
-        tokens = tokens,
-    )
-    return
-  }
-  ReportPhaseMenu(onBack = onBack, onOpen = { phase = it })
-}
-
-/** 报告菜单（swift toolbar 报告菜单同位）：四阶段入口，一阶段一钮。 */
-@Composable
-private fun ReportPhaseMenu(onBack: () -> Unit, onOpen: (ReportPhase) -> Unit) {
-  Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      Button(onClick = onBack) { Text(text = "返回") }
-      Text(text = "报告", style = MaterialTheme.typography.headlineMedium)
-    }
-    Spacer(modifier = Modifier.height(16.dp))
-    ReportPhase.entries.forEach { p ->
-      Button(onClick = { onOpen(p) }, modifier = Modifier.fillMaxWidth()) {
-        Text(text = p.phaseTitle)
-      }
-      Spacer(modifier = Modifier.height(8.dp))
-    }
-  }
-}
-
 /** 单阶段队列屏（swift ReportPhaseView 同构）：查询钉死本阶段环节，行三动作走 phase act。 */
 // @entry M03.F05.I02 — 审核阶段提交/退回（行三动作 phase act）
 // @entry M03.F06.I02 — 批准阶段提交/驳回
-// @entry M03.F07.I02 — 发放阶段提交（生成报告编号）
-// @entry M03.F08.I02 — 归档阶段提交
 @Composable
 internal fun ReportPhaseQueueScreen(
     phase: ReportPhase,

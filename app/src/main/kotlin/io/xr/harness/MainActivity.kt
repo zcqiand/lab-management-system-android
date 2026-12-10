@@ -97,7 +97,7 @@ fun AppRoot() {
   }
   val session by vm.session.collectAsState()
   val user by vm.user.collectAsState()
-  // 就绪后子屏路由（null=账户页）：receipts=接样单 / assign=任务分配 / dataentry=数据录入
+  // 就绪后子屏路由（null=账户页）：receipts=接样列表 / assign=任务分配 / review=报告审核 / approval=报告批准
   var screen by remember { mutableStateOf<String?>(null) }
 
   // 启动自愈：持久化会话 whoami 校验，失败即清密回登录
@@ -120,9 +120,20 @@ fun AppRoot() {
         when (screen) {
           "receipts" -> ReceiptsScreen(onBack = { screen = null }, store = store, tokens = tokens)
           "assign" -> AssignQueueScreen(onBack = { screen = null }, store = store, tokens = tokens)
-          "dataentry" ->
-              DataEntryQueueScreen(onBack = { screen = null }, store = store, tokens = tokens)
-          "report" -> ReportHomeScreen(onBack = { screen = null }, store = store, tokens = tokens)
+          "review" ->
+              ReportPhaseQueueScreen(
+                  phase = ReportPhase.Review,
+                  onBack = { screen = null },
+                  store = store,
+                  tokens = tokens,
+              )
+          "approval" ->
+              ReportPhaseQueueScreen(
+                  phase = ReportPhase.Approval,
+                  onBack = { screen = null },
+                  store = store,
+                  tokens = tokens,
+              )
           else ->
               AccountScreen(
                   vm = vm,
@@ -251,18 +262,20 @@ fun AccountScreen(
     ready.tenantId?.let { Text(text = "租户：$it") }
     Spacer(modifier = Modifier.height(16.dp))
     Button(onClick = { onOpen("receipts") }, modifier = Modifier.fillMaxWidth()) {
-      Text(text = "接样单列表")
+      Text(text = "接样列表")
     }
     Spacer(modifier = Modifier.height(8.dp))
     Button(onClick = { onOpen("assign") }, modifier = Modifier.fillMaxWidth()) {
       Text(text = "任务分配")
     }
     Spacer(modifier = Modifier.height(8.dp))
-    Button(onClick = { onOpen("dataentry") }, modifier = Modifier.fillMaxWidth()) {
-      Text(text = "数据录入")
+    Button(onClick = { onOpen("review") }, modifier = Modifier.fillMaxWidth()) {
+      Text(text = "报告审核")
     }
     Spacer(modifier = Modifier.height(8.dp))
-    Button(onClick = { onOpen("report") }, modifier = Modifier.fillMaxWidth()) { Text(text = "报告") }
+    Button(onClick = { onOpen("approval") }, modifier = Modifier.fillMaxWidth()) {
+      Text(text = "报告批准")
+    }
     Spacer(modifier = Modifier.height(16.dp))
     TenantMemberSection(vm = vm, ready = ready, tenants = tenants, busy = busy)
     (phase as? AuthPhase.Failed)?.let { failed ->
