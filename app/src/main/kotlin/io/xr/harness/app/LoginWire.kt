@@ -154,7 +154,8 @@ fun listTenantsSeam(
             TenantItem(
                 tenantId = t.tenantId,
                 name = t.name,
-                detail = "角色 ${t.roleIds.joinToString("、")}",
+                // 角色串（roleIds）不进用户面（2026-12-11 人裁：UUID 字面量裸显太吵）
+                detail = null,
             )
           }
         }

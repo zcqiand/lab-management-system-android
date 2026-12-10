@@ -6,6 +6,30 @@
 
 ## [Unreleased]
 
+- **本机启动三连修（2026-12-11 用户本机实测反馈）**：
+  - **传输黑洞（宿主级，非 app 缺陷）**：新 slirp 对 guest→`10.0.2.2` 在宿主侧字面拨号，
+    宿主路由被 xray TUN 劫走（netstat 实证：xray 进程持 `SYN_SENT → 10.0.2.2:5201`，
+    宿主 curl 同址 6s 黑超时）→「登录能通、后续请求全 10s 超时且服务端零到达」。
+    修复：宿主回环口加别名 `netsh interface ipv4 add address "Loopback Pseudo-Interface 1"
+    10.0.2.2 255.255.255.255`（持久），`10.0.2.2` 成宿主本机地址直达 dev server，
+    绕开劫持；此修复惠及全部走 `10.0.2.2` 的本机联调（5201-5217 各栈）。
+  - **keepAlive 4s 补丁（`89d77b5`，保留）**：node 系后端 5s 关空闲连接 vs CIO 默认 5000ms
+    同界竞速，池死连接复用导致读超时；keepAlive 钉 4s 是独立正确的 infra 修复，
+    ApiGlueKeepAliveTest 守。经宿主黑洞修复后 app 每请求新建 engine（无池可复用），
+    两机制并存不冲突。
+  - **生成 client 反序列化容差（ApiClient.kt + gen-shared.sh 后处理同批）**：后端在
+    receipts 列表条目多返 `"ext":{}` 未知键，生成 ApiClient 严格 Json（`json()` 默认
+    ignoreUnknownKeys=false）解码即炸（"Encountered an unknown key 'ext'"，live 截图
+    在案）；swift Codable / RN TS / flutter 天然忽略未知键，android 对齐家族
+    「前端不可区分」容差。修复：ApiClient 装 `json(Json { ignoreUnknownKeys = true })`，
+    gen-shared.sh python 后处理同步产出同一行（未来 regen 幂等复现，不破生成物纪律）；
+    ApiGlue 组合根层双装 ContentNegotiation 已验证无效（ktor 同插件先装者胜），未采用。
+    `ApiGlueLenientJsonTest` 走 ApiClient 子类打真请求管道守此面。
+  - **租户条角色 UUID 出用户面（用户令：id00000 这些肯定不要）**：LoginWire 不再把
+    roleIds 拼进 TenantItem.detail（源上退役），TenantBar 切换行只显「切换到 <名>」。
+  - 生成区手改合规注记：ApiClient.kt 一行与 gen-shared.sh 后处理同批落地，二者产物
+    一致；整树 regen 因 shared 契约漂移（Calc/Print 等新增 API + ExtFieldDef 族删除，
+    触碰 SampleExt 活功能面）另批处理，本批未拖入。
 - **首页仪表盘化 UI 批（2026-12-11 用户令：「首页界面太简单单调，请设计一般应用的界面」）**：
   - 首页（HomeScreen=AccountScreen）重设计：顶栏（「实验室管理」标题、当前前后端只读
     徽标（KnownBackends 标签表）、右上「退出登录」TextButton）；用户资料卡（圆形头像

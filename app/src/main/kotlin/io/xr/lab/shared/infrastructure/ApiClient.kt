@@ -6,6 +6,7 @@ import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
 import io.ktor.client.request.forms.FormDataContent
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.header
@@ -33,7 +34,7 @@ open class ApiClient(
 
     private val clientConfig: (HttpClientConfig<*>) -> Unit by lazy {
         {
-            it.install(ContentNegotiation) { json() }
+            it.install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
             httpClientConfig?.invoke(it)
         }
     }

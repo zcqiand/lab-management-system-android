@@ -60,9 +60,14 @@ rm -rf "$SHARED_PKG"
 #      含它的文件须 @file:OptIn(ExperimentalUuidApi)（ktor 栈 2.4.21 已转正故无此步）
 #   2) 空名枚举项定点补名：generator 对空串枚举值给空标识符（产非法 Kotlin `("")`）；
 #      @SerialName 保 wire 值，补名对齐 java generator 的 EMPTY 惯例。无命中即无操作，天然幂等。
-#   3) ContentNegotiation 补 json()：jvm-ktor 模板产空块 `install(ContentNegotiation) {}`——
-#      kotlinx_serialization 序列化器未注册，一切带 body 的 POST 真连即炸（"Fail to prepare
-#      request body"；2026-10-20 saas 仓 live 冒烟实证，同 generator 同缺陷）。
+#   3) ContentNegotiation 补 json{ignoreUnknownKeys=true}：jvm-ktor 模板产空块
+#      `install(ContentNegotiation) {}`——kotlinx_serialization 序列化器未注册，一切带
+#      body 的 POST 真连即炸（"Fail to prepare request body"；2026-10-20 saas 仓 live
+#      冒烟实证，同 generator 同缺陷）。ignoreUnknownKeys=true（2026-12-11 lab 仓 live
+#      实证）：后端在 receipts 列表条目多返 `"ext":{}` 未知键，默认严格 Json 解码即炸；
+#      swift Codable / RN TS / flutter 对未知键天然忽略，此键对齐「前端不可区分」容差。
+#      注：此补丁与生成区 ApiClient.kt 手改一次同步落地（2026-12-11），后续 regen 由本
+#      后处理复现同一行，不需要也不允许其它绕过脚本的手工编辑。
 find "$GEN_SHARED" -name '*.kt' -print0 | python -c '
 import sys, re
 for path in sys.stdin.buffer.read().split(b"\0"):
@@ -79,7 +84,7 @@ for path in sys.stdin.buffer.read().split(b"\0"):
     text = re.sub(r"^    (\"\")([,;]?)$", r"    EMPTY(\"\")\1", text, flags=re.M)
     if re.search(r"install\(ContentNegotiation\) \{\s*\}", text):
         text = re.sub(r"install\(ContentNegotiation\) \{\s*\}",
-                      "install(ContentNegotiation) { json() }", text)
+                      "install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }", text)
         text = text.replace(
             "import io.ktor.client.plugins.contentnegotiation.ContentNegotiation",
             "import io.ktor.client.plugins.contentnegotiation.ContentNegotiation\n"

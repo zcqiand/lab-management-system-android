@@ -47,6 +47,8 @@ dependencies {
   implementation(libs.ktor.client.auth)
   implementation(libs.ktor.serialization.kotlinx.json)
 
+  testImplementation(platform(libs.ktor.bom))
+  testImplementation(libs.ktor.client.mock)
   testImplementation(platform(libs.junit.bom))
   testImplementation(libs.junit.jupiter)
   // trace listener 直接 import platform API（ktor 同款）：JUnit 6 起 launcher 必须显式声明

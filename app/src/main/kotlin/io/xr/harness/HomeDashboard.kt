@@ -161,7 +161,6 @@ private fun TenantBar(
                       buildString {
                         append("切换到 ")
                         append(t.name ?: t.tenantId)
-                        t.detail?.let { append("（$it）") }
                       },
                   style = MaterialTheme.typography.bodySmall,
               )
