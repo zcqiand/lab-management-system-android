@@ -16,6 +16,8 @@ naming:
   FunctionNaming:
     ignoreAnnotated: ['Composable'] # Compose 官方惯例：UI 组件函数 PascalCase（AOSP/Compose 指南），定向豁免 2026-10-19 登录切片
 style:
+  UnusedParameter:
+    excludes: ['**/app/PrintWire.kt'] # 报告链 T4 printApi(store, tokens, isProdBuild)=SDD brief 钉签名——print 基址独立解析（设计 D6.2），store 仅占家族 seam 调用面形状（2026-12-11 定向豁免）
   MagicNumber:
     excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt', '**/core/ReportTemplateSeed.kt', '**/core/StableHash.kt'] # 默认 test 排除随行；报告链 T2/T3 Unicode 码位区间（displayWidth 宽字符判定）与 JS 数值字面量（哈希乘子/区间/.toFixed 位级钉数）=移植本体，提常量反伤 canonical 对齐（2026-12-11 定向豁免）
   ReturnCount:
@@ -23,4 +25,4 @@ style:
   DestructuringDeclarationWithTooManyEntries:
     excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt'] # 默认 test 排除随行；报告链 T3 四元解构=TS `const { receipt, samples, records, org } = input` 逐字（2026-12-11 定向豁免）
 exceptions:
-  excludes: ['**/ui/AuthViewModel.kt', '**/app/LoginWire.kt', '**/app/ReceiptWire.kt', '**/app/AssignWire.kt', '**/ui/ReceiptsViewModel.kt', '**/ui/ReceiptDetailViewModel.kt', '**/ui/ReceiptDeleteViewModel.kt', '**/ui/AssignTaskViewModel.kt', '**/app/DataEntryWire.kt', '**/ui/DataEntryViewModel.kt', '**/app/ReportWire.kt', '**/app/SampleExtWire.kt', '**/ui/SampleExtViewModel.kt', '**/app/ReportPreviewWire.kt', '**/ui/ReportPreviewViewModel.kt'] # seam 边界归一任意传输层异常为 AuthError.Unreachable、VM 捕 provider 抛出落 error 态，泛捕即职责本身（定向豁免 2026-10-19 登录切片；ReceiptWire 同位、ReceiptsViewModel 2026-10-19 列表切片；AssignWire/AssignTaskViewModel 2026-10-20 任务分配切片同位；DataEntryWire/DataEntryViewModel 2026-10-20 数据录入切片同位；ReportWire 2026-10-20 报告四阶段切片同位；SampleExtWire/SampleExtViewModel 2026-10-20 样品补录切片同位；ReportPreviewWire/ReportPreviewViewModel 2026-10-20 报告预览切片同位）
+  excludes: ['**/ui/AuthViewModel.kt', '**/app/LoginWire.kt', '**/app/ReceiptWire.kt', '**/app/AssignWire.kt', '**/ui/ReceiptsViewModel.kt', '**/ui/ReceiptDetailViewModel.kt', '**/ui/ReceiptDeleteViewModel.kt', '**/ui/AssignTaskViewModel.kt', '**/app/DataEntryWire.kt', '**/ui/DataEntryViewModel.kt', '**/app/ReportWire.kt', '**/app/SampleExtWire.kt', '**/ui/SampleExtViewModel.kt', '**/app/ReportPreviewWire.kt', '**/ui/ReportPreviewViewModel.kt', '**/app/PrintWire.kt'] # seam 边界归一任意传输层异常为 AuthError.Unreachable、VM 捕 provider 抛出落 error 态，泛捕即职责本身（定向豁免 2026-10-19 登录切片；ReceiptWire 同位、ReceiptsViewModel 2026-10-19 列表切片；AssignWire/AssignTaskViewModel 2026-10-20 任务分配切片同位；DataEntryWire/DataEntryViewModel 2026-10-20 数据录入切片同位；ReportWire 2026-10-20 报告四阶段切片同位；SampleExtWire/SampleExtViewModel 2026-10-20 样品补录切片同位；ReportPreviewWire/ReportPreviewViewModel 2026-10-20 报告预览切片同位；PrintWire 2026-12-11 报告 PDF 预览 T4 print 直连泛捕归一 PrintServiceUnreachable 同位）

@@ -6,6 +6,22 @@
 
 ## [Unreleased]
 
+- **报告 PDF 预览链 T4（2026-12-11，SDD 批次）**：
+  - `PrintApi.kt`（core，纯逻辑可 JVM 测）：print 三步链编排 `renderReportPdf`
+    （react canonical `ReportPreviewModal.renderPdfViaPrintService` 位级同构）——
+    ① manifest 反查 templateCode（`$basename.docx` 全 stem，miss → `PrintError("模板未登记")`，
+    ADR-0019 禁前缀推导）；② schema fieldKeys；③ fields=schema 键全集覆盖（flat 缺键落空串）
+    → render 成品 PDF 字节；错误面 `PrintError`（4xx message 原样上浮）/
+    `PrintServiceUnreachable`（文案「打印服务不可达」逐字）；`printBaseUrl(isProdBuild)`
+    固定映射（dev `http://10.0.2.2:5215` / prod `https://lab-print.xiangru.uk`，设计 D6.2，
+    print 不入 KnownBackends 独立解析）。
+  - `PrintWire.kt`（app，ktor 直连不进 JVM 单测）：`printApi(store, tokens, isProdBuild)`
+    三端点 GET templates / GET schema / POST render（复用 `ApiGlue.httpClientEngine` +
+    `bearerClientConfig`；错误映射照 react assertPrintOk：5xx 或体不可解析→不可达，
+    4xx {message} 原样上浮；传输层异常归一 PrintServiceUnreachable，seam 边界同位）。
+  - 测试 4 条全绿（`PrintRenderChainTest`，@Fn M03.F09.I03：链编排顺序+键覆盖投影、
+    未登记 basename、语义错误 message 上浮、不可达同型穿透）；TDD 红→绿在案；
+    detekt 豁免随批落位 yml（PrintWire 泛捕 seam 同位 + UnusedParameter brief 钉签名）。
 - **报告 PDF 预览链 T3（2026-12-11，SDD 批次）**：
   - `ReportTemplate.kt`：reportTemplateData 移植（react canonical `reportTemplateData.ts`
     位级同构）——`assembleConcreteReport`（试件轴 15 行钉死 + padLine 表头对齐
