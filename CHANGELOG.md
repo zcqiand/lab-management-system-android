@@ -6,6 +6,39 @@
 
 ## [Unreleased]
 
+- **报告 PDF 预览链 T5（2026-12-11，SDD 批次）**：
+  - `ui/ReportPdfPreviewViewModel.kt`：报告 PDF 预览编排 VM（三态
+    `PdfState.Loading/Error/Ready` + `state` StateFlow + `samples` StateFlow 供 T6 ext
+    补录门）。load 编排顺序钉死：并发四缝（receipt/reportNames/links/seed）→
+    `ReportTemplateSeed.init`+`ReportTemplate.init` → samplesLoad → 逐样品
+    recordsLoad → `templatePathFor` 门（**isNullOrBlank**，含 T3 deferred minor 空串行
+    →「当前报告类别（code）暂无报告模板」）→ grid manifest 登记门（miss→「模板未登记」）
+    → `assembleReport` → `flattenForDocx` → print 三步链 → `Ready(bytes, templateCode)`；
+    任何缝抛错 → `Error(e.message ?: "加载预览失败")` fail-fast 不渲染（D6.1），
+    PrintError/PrintServiceUnreachable message 原样上浮，CancellationException 透传。
+  - `applyComposedSampleName` 移植（react ReportPreviewModal 同名位级同构）：首样品
+    sampleName 合成 `${model} ${grade} ${brand}`（ext 补录值 sampleModel/sampleGrade/
+    sampleBrand 优先，空段滤除 " " 连接，三段全空原样返回）——ypmc 与 web 同源。
+  - `ReportTemplate.kt` 补装：`ReportNameRow` 增 `extFields` 臂（契约 ExtFieldDef 直引），
+    `ReportTemplate.extFieldsFor(categoryCode)` 同批补装（react 同名同构，REPORT_NAMES_RAW
+    缓存随 init 装载；type 兜底「text」不设——生成契约 type 非空）。
+  - `PrintApi.kt`：`renderReportPdfWithCode`（同 renderReportPdf 另返反查所得
+    templateCode，Ready(templateCode) 消费位；`renderReportPdf` 签名与行为不变，
+    薄委托）。
+  - `app/ReportPdfPreviewWire.kt`（新文件，brief Files 未列的偏差——Produces 注释钉的
+    「生成缝」落 app 层家族 seam 形状）：`reportPdfReceiptSeam`/`reportPdfReportNamesSeam`
+    （ReportNameRow 投影含 extFields）/`reportPdfLinksSeam`/`reportPdfSeedSeam`
+    （InspectionDictionaryApi+TechnicalRequirementsApi → TemplateParameter/TechReq，
+    限值 Int→Double、枚举取 .value）；samples/records 复用既有
+    reportPreviewSamplesSeam/reportPreviewRecordsSeam；print 缝=T4 `printApi(...)`。
+  - 测试 10 条全绿（`ReportPdfPreviewViewModelTest`，@Fn M03.F09.I03，fake 缝+fake
+    PrintApi，Seed/Template 单例缓存 @BeforeEach 复位）：happy path 钉 templateCode
+    "RNTEST"+三步链顺序+schema 键全集覆盖+flat 缺键空串、fetch failure fail-fast（print
+    零调用）、暂无报告模板（null 与空串两形）、manifest miss、print 不可达/语义错误
+    message 上浮、composed name ext 优先/全空原样、extFieldsFor 门。TDD 编译红→绿在案。
+  - 全量回归 110 tests 0 failures；ktfmt/detekt/assembleDebug 全绿；detekt 豁免随批落
+    yml（VM 八参钉签名 LongParameterList + applyComposedSampleName 早退 ReturnCount +
+    Wire/VM 泛捕 seam 同位 + 测试 fail-fast 用例 RuntimeException，均 dated 2026-12-11）。
 - **报告 PDF 预览链 T4（2026-12-11，SDD 批次）**：
   - `PrintApi.kt`（core，纯逻辑可 JVM 测）：print 三步链编排 `renderReportPdf`
     （react canonical `ReportPreviewModal.renderPdfViaPrintService` 位级同构）——

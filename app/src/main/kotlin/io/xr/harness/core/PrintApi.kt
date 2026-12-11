@@ -35,7 +35,14 @@ suspend fun renderReportPdf(
     printApi: PrintApi,
     basename: String,
     flat: Map<String, String>,
-): ByteArray {
+): ByteArray = renderReportPdfWithCode(printApi, basename, flat).second
+
+/** 同 renderReportPdf，另返反查所得 templateCode（报告 PDF 预览 T5 Ready(templateCode) 消费位）。 */
+suspend fun renderReportPdfWithCode(
+    printApi: PrintApi,
+    basename: String,
+    flat: Map<String, String>,
+): Pair<String, ByteArray> {
   val manifest = printApi.templates()
   val templateCode =
       ReportTemplate.resolveTemplateCode(
@@ -44,5 +51,5 @@ suspend fun renderReportPdf(
       ) ?: throw PrintError("模板未登记")
   val fieldKeys = printApi.schema(templateCode)
   val fields = fieldKeys.associateWith { flat[it] ?: "" }
-  return printApi.render(templateCode, fields)
+  return templateCode to printApi.render(templateCode, fields)
 }

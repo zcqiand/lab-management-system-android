@@ -1,5 +1,6 @@
 package io.xr.harness.core
 
+import io.xr.lab.shared.models.ExtFieldDef
 import io.xr.lab.shared.models.Sample
 import io.xr.lab.shared.models.SampleReceipt
 import io.xr.lab.shared.models.TestRecord
@@ -159,8 +160,16 @@ data class TemplateAssembleInput(
     val org: OrgInfo? = null,
 )
 
-/** RN 原始行（init 注入臂用）。 */
-data class ReportNameRow(val code: String, val fullName: String?, val templatePath: String?)
+/**
+ * RN 原始行（init 注入臂用）。 extFields=类别级扩展属性补录字段定义（报告 PDF 预览 T5 补装，react REPORT_NAMES_RAW 的 extFields
+ * 臂同位）：live 契约已退役 ext_fields 时恒空数组，补录门显式空态。
+ */
+data class ReportNameRow(
+    val code: String,
+    val fullName: String?,
+    val templatePath: String?,
+    val extFields: List<ExtFieldDef> = emptyList(),
+)
 
 data class RnParamLink(val reportNameCode: String, val inspectionParameterCode: String)
 
@@ -194,10 +203,11 @@ object ReportTemplate {
   private var reportFullName: Map<String, String> = emptyMap()
   private var rnParams: List<RnParamLink> = emptyList()
   private var templatePathByCode: Map<String, String> = emptyMap()
+  private var reportNamesRaw: List<ReportNameRow> = emptyList()
 
   /**
    * 装载报告名称 / RN→参数关联 / 模板路径缓存（幂等，可重复调用刷新）。 Seed.init 由调用方先行（TS initReportTemplateData 注入臂同构，本函数装的是
-   * Seed.init 之外的 REPORT_FULL_NAME/RN_PARAMS/TEMPLATE_PATH_BY_CODE）。
+   * Seed.init 之外的 REPORT_FULL_NAME/RN_PARAMS/TEMPLATE_PATH_BY_CODE/REPORT_NAMES_RAW）。
    */
   fun init(reportNames: List<ReportNameRow>, links: List<RnParamLink>) {
     reportFullName =
@@ -205,7 +215,15 @@ object ReportTemplate {
     rnParams = links.toList()
     templatePathByCode =
         reportNames.filter { it.templatePath != null }.associate { it.code to it.templatePath!! }
+    reportNamesRaw = reportNames.toList()
   }
+
+  /**
+   * RN → 类别级扩展属性补录字段定义（react extFieldsFor 同构，报告 PDF 预览 T5 补装； SampleExtFieldsModal 补录门消费）。无 → 空数组。
+   * type 兜底「text」不设——生成契约 ExtFieldDef.type 非空，react 的 `type ?? "text"` 面不成立。
+   */
+  fun extFieldsFor(categoryCode: String): List<ExtFieldDef> =
+      reportNamesRaw.firstOrNull { it.code == categoryCode }?.extFields ?: emptyList()
 
   /** RN → data/templates 模板文件名。无 → null。 */
   fun templatePathFor(categoryCode: String): String? = templatePathByCode[categoryCode]
