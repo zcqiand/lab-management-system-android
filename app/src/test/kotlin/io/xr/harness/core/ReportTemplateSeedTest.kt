@@ -6,9 +6,9 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 /**
- * ReportTemplateSeed 单测（react canonical src/features/data-entry/reportTemplateSeed.ts 同构移植，
- * 报告 PDF 预览 T2）：期望值全部为 2026-12-11 正典实跑 dump 钉数——同一份数据在 web 与 android
- * 必须产出位级一致的 mock 结果/技术要求文案（哈希 UInt 环绕 + JS number→string 插值同形）。
+ * ReportTemplateSeed 单测（react canonical src/features/data-entry/reportTemplateSeed.ts 同构移植， 报告 PDF
+ * 预览 T2）：期望值全部为 2026-12-11 正典实跑 dump 钉数——同一份数据在 web 与 android 必须产出位级一致的 mock 结果/技术要求文案（哈希 UInt 环绕 +
+ * JS number→string 插值同形）。
  */
 class ReportTemplateSeedTest {
 

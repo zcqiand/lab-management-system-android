@@ -33,9 +33,8 @@ object GridManifestStore {
   private const val SUFFIX = ".inject.json"
 
   /**
-   * manifest basename 注册表（29 份，自 assets/templates 拷贝面提取，与 react canonical 生成件
-   * manifests.ts 的 MANIFEST_BY_BASENAME 键集同源）。单参 loadAll 的 open 语义是「按名开流」，
-   * 无法自举名单，靠本表枚举——增删 manifest 资源时两处同批。
+   * manifest basename 注册表（29 份，自 assets/templates 拷贝面提取，与 react canonical 生成件 manifests.ts 的
+   * MANIFEST_BY_BASENAME 键集同源）。单参 loadAll 的 open 语义是「按名开流」， 无法自举名单，靠本表枚举——增删 manifest 资源时两处同批。
    */
   private val BASENAMES =
       listOf(

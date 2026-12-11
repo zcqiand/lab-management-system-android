@@ -1,3 +1,12 @@
+@file:Suppress(
+    "CyclomaticComplexMethod", // jsNum/mockResult 分支树=JS number→string 语义逐字移植，分支即正典本身——T2
+    // 2026-12-11
+    "ComplexCondition", // requirementFor 三重守卫与 TS 同序逐字
+    "ReturnCount", // TS 早退守卫链位级同形
+    "MagicNumber", // JS 数值字面量（哈希/区间/.toFixed 位级钉数）=移植本体
+    "TooManyFunctions", // seed 生成器函数集=canonical reportTemplateSeed.ts 单文件同构
+)
+
 package io.xr.harness.core
 
 import java.math.BigDecimal
@@ -28,8 +37,8 @@ data class RequirementFor(val jz: String, val req: TechReq? = null)
  * reportTemplateSeed 移植（报告 PDF 预览 T2，Task 3/5 消费；react canonical
  * src/features/data-entry/reportTemplateSeed.ts 位级同构）：
  * - init 幂等刷新缓存（TS initReportTemplateSeed 注入臂；生产取数链由 Task 3 在调用侧组装）
- * - mockResult/requirementFor/requirementsByGrade/requirementByZoneAndSieve/inferUnit 文案与
- *   数值必须与 web 同数据同输出——哈希 UInt 环绕、双精度浮点同序运算、JS number→string 插值同形
+ * - mockResult/requirementFor/requirementsByGrade/requirementByZoneAndSieve/inferUnit 文案与 数值必须与 web
+ *   同数据同输出——哈希 UInt 环绕、双精度浮点同序运算、JS number→string 插值同形
  */
 object ReportTemplateSeed {
 
@@ -82,9 +91,8 @@ object ReportTemplateSeed {
   private val DEFAULT_RANGE = Pair(1.0, 100.0)
 
   /**
-   * 百分比类参数在「无技术要求 + 无关键字命中」时的兜底区间（canonical 注记：原来一律落到
-   * 1..100 出现「泥块含量 61.4%」这类物理上不可能的演示值，收窄到 0.5..8 至少量级可信；
-   * 只是演示数据兜底，不是判定依据，真限值应补进技术要求，mockResult 会优先用它）。
+   * 百分比类参数在「无技术要求 + 无关键字命中」时的兜底区间（canonical 注记：原来一律落到 1..100 出现「泥块含量 61.4%」这类物理上不可能的演示值，收窄到 0.5..8
+   * 至少量级可信； 只是演示数据兜底，不是判定依据，真限值应补进技术要求，mockResult 会优先用它）。
    */
   private val PERCENT_FALLBACK_RANGE = Pair(0.5, 8.0)
 
@@ -97,11 +105,12 @@ object ReportTemplateSeed {
   }
 
   /**
-   * JS `String(v)` 同形渲染（`${v}` 插值位级一致的关键）：Kotlin Double.toString 与 JS 同为
-   * 最短往返数字串，但整数恒带 `.0`、科学计数域也不同（Java ≥1e7 转计数控 vs JS ≥1e21），
-   * 故解析数字位重新按 JS 规则排版：-6 < k < 21（k=数量级指数）走平文，否则 `d.ddde±k`。
+   * JS `String(v)` 同形渲染（`${v}` 插值位级一致的关键）：Kotlin Double.toString 与 JS 同为 最短往返数字串，但整数恒带
+   * `.0`、科学计数域也不同（Java ≥1e7 转计数控 vs JS ≥1e21）， 故解析数字位重新按 JS 规则排版：-6 < k < 21（k=数量级指数）走平文，否则
+   * `d.ddde±k`。
    */
-  private fun jsNum(v: Double): String {
+  /** JS `String(v)` 同形渲染（T3 报告投影 fmtNum/pickResultDisplay/sN/record: 插值共用）。 */
+  internal fun jsNum(v: Double): String {
     if (v.isNaN()) return "NaN"
     if (v.isInfinite()) return if (v > 0) "Infinity" else "-Infinity"
     if (v == 0.0) return "0"
@@ -147,9 +156,12 @@ object ReportTemplateSeed {
     return sign + text
   }
 
-  /** JS `value.toFixed(d)` 同形：BigDecimal(精确 double).setScale(d, HALF_UP) 平文串。 */
-  private fun toFixed(v: Double, d: Int): String =
+  /** JS `value.toFixed(d)` 同形：BigDecimal(精确 double).setScale(d, HALF_UP) 平文串（T3 mock:<key> 共用）。 */
+  internal fun toFixed(v: Double, d: Int): String =
       BigDecimal(v).setScale(d, RoundingMode.HALF_UP).toPlainString()
+
+  /** 参数 code → 参数名（T3 reportTemplateData 的 PARAM_NAME IP→name 反查共用，T2 review 补装）。 */
+  fun parameterName(code: String): String? = nameByCode[code]
 
   /** 把一条技术要求渲染成「≤ 3.0」这类文案；无可比较值 → null。 */
   private fun formatReq(req: TechReq?): String? {
@@ -158,25 +170,20 @@ object ReportTemplateSeed {
     return "${req.comparison} ${jsNum(v)}"
   }
 
-  /**
-   * 按等级取技术要求文案，供报告「技术要求」的 Ⅰ类/Ⅱ类/Ⅲ类 三列使用。
-   * 某等级查不到 → 返回空串（模板兜底成「—」），不拿别的等级顶替。
-   */
-  fun requirementsByGrade(parameterCode: String): List<String> =
-      REQUIREMENT_GRADES.map { g ->
-        val req =
-            techReqsCache.find {
-              it.inspectionParameterCode == parameterCode && it.grade == g
-            }
-        formatReq(req) ?: ""
-      }
+  /** 按等级取技术要求文案，供报告「技术要求」的 Ⅰ类/Ⅱ类/Ⅲ类 三列使用。 某等级查不到 → 返回空串（模板兜底成「—」），不拿别的等级顶替。 */
+  fun requirementsByGrade(parameterCode: String): List<String> = REQUIREMENT_GRADES.map { g ->
+    val req = techReqsCache.find { it.inspectionParameterCode == parameterCode && it.grade == g }
+    formatReq(req) ?: ""
+  }
 
   /** 取该参数的真技术要求文案（「≥ 32.5」形），无则 jz 兜底「符合相应标准要求」。 */
   fun requirementFor(parameterCode: String): RequirementFor {
     val req = techReqsCache.find { it.inspectionParameterCode == parameterCode }
-    if (req != null &&
-        !req.comparison.isNullOrEmpty() &&
-        (req.minValue != null || req.maxValue != null)) {
+    if (
+        req != null &&
+            !req.comparison.isNullOrEmpty() &&
+            (req.minValue != null || req.maxValue != null)
+    ) {
       val v = req.minValue ?: req.maxValue ?: 0.0
       return RequirementFor("${req.comparison} ${jsNum(v)}", req)
     }
@@ -184,14 +191,13 @@ object ReportTemplateSeed {
   }
 
   /**
-   * 按「级配区 × 筛孔」唯一定位技术要求（GB/T 14684-2022 表 3 二维限值表专用）。
-   * 返回 minValue~maxValue 渲染字符串（如 "0~10"）；无匹配 → null（模板兜底 "—"）。
+   * 按「级配区 × 筛孔」唯一定位技术要求（GB/T 14684-2022 表 3 二维限值表专用）。 返回 minValue~maxValue 渲染字符串（如 "0~10"）；无匹配 →
+   * null（模板兜底 "—"）。
    */
   fun requirementByZoneAndSieve(parameterCode: String, grade: String, sieve: String): String? {
-    val req =
-        techReqsCache.find {
-          it.inspectionParameterCode == parameterCode && it.grade == grade && it.sieve == sieve
-        }
+    val req = techReqsCache.find {
+      it.inspectionParameterCode == parameterCode && it.grade == grade && it.sieve == sieve
+    }
     val min = req?.minValue
     val max = req?.maxValue
     if (min != null && max != null) return "${jsNum(min)}~${jsNum(max)}"
@@ -213,8 +219,7 @@ object ReportTemplateSeed {
   }
 
   /**
-   * 按 parameterCode 生成确定性 mock 结果（canonical mockResult 位级同构；TS 的 requirement
-   * 形参弃——其本就 void 不影响数值）。
+   * 按 parameterCode 生成确定性 mock 结果（canonical mockResult 位级同构；TS 的 requirement 形参弃——其本就 void 不影响数值）。
    *
    * - 未知 code（参数表查不到）→ 固定 fallback `{ jcz:'—', dw:'', jd:'合格' }`
    * - 有真技术要求：≥ min → [min, min(推断上沿, min+50))；≤ max → [max-窗口, max]，窗口=min(50, max/2)

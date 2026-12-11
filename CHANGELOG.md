@@ -6,6 +6,26 @@
 
 ## [Unreleased]
 
+- **报告 PDF 预览链 T3（2026-12-11，SDD 批次）**：
+  - `ReportTemplate.kt`：reportTemplateData 移植（react canonical `reportTemplateData.ts`
+    位级同构）——`assembleConcreteReport`（试件轴 15 行钉死 + padLine 表头对齐
+    LINE 98/LABEL 10/FIRST 38/SECOND 40/SINGLE 88，CJK 宽字符按码点计宽）、
+    `assembleReport` 参数轴（RN→param items + mockResult 回退 + strengths 解析）、
+    `resolveTemplateCode` basename 全等反查（禁前缀推导，ADR-0019）、
+    `flattenForDocx` grid 投影（source 十前缀解析 common./param:/sample./sample:/ext:/row:/
+    record:/srecord:/static:/mock: + walkJsonPath `([^.[\]]+)|\[(\d+)\]` + 空值「—」兜底 +
+    common 尾部 padLine strip）；mockValue=stableHash `%490`/10+1 toFixed(1)（"k1"→"43.6" 钉数）。
+  - `ReportTemplateSeed.kt` 补装：`parameterName(code)` IP→name 反查（T2 review 挂账）+
+    `jsNum`/`toFixed` 收 internal 供 T3 数值插值共用（JS number→string 单源不设第二份）。
+  - 钉数测试 5 条全绿（`ReportTemplateTest`，2026-12-11 正典 dump 同数据：wtdw padLine
+    29 显示宽=14 全角+1 半角、kyqd0/1/2+合并 kyqd+dbz、非 JSON 回退原样、resolveTemplateCode
+    命中/落空、mock:43.6+ext:—+sample:1:sampleCode、101 真 manifest wtdw strip/ypbh/ypmc、
+    参数轴 mean 42.5/dw MPa/mc 细度）。
+  - 门禁收尾（本批附带，前置 T1/T2 遗留红清偿）：L1 ktfmt 对 T1/T2 已提交件
+    （GridManifests/StableHash/ReportTemplateSeed/ReportTemplateSeedTest）补格式
+    （注释重排级，零语义）；L2 detekt 对三份位级移植件（ReportTemplate/ReportTemplateSeed/
+    StableHash）落 `@file:Suppress` 定向豁免并逐条写理由（yml 规则级 excludes 在本机
+    Windows 实证不生效，detekt 1.23.8）——L1/L2/L3/L4 全绿，95 tests 0 failures。
 - **报告 PDF 预览链 T1+T2（2026-12-11，SDD 批次；T1 条目补记）**：
   - T1（2f1e8bd）：29 份 grid manifest（`*.inject.json`）自 react 仓 `src/data/templates`
     原样拷贝进 `app/src/main/assets/templates`（byte-exact），`GridManifests.kt` 解析/装载
