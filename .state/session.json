@@ -1,20 +1,21 @@
 {
   "schema": 1,
   "project": "lab-management-system-android",
-  "current_task": "报告 PDF 预览批 T7 收官——trace+门禁全绿（L0-L5 exit 0）；live 验证 BLOCKED 挂账：techreq 契约 int32 vs live 小数限值（ADR-0029 停下问人，候选见 CHANGELOG T7 条）",
+  "current_task": "报告 PDF 预览批 T7 收官完成——live 验证全通过（Maestro preview-live.yaml 全步绿，01-05 截图在 _work/pdf-preview-live/）；门禁 exit 0 L0-L5；shared cd8938c decimal 契约批（人批甲案）同批收口",
   "done": [
     "T1-T6 报告 PDF 预览批收官（HEAD 8444a0c）",
-    "T7 live 首航实修：rules 域直连（rulesBaseUrl 5214 分流三缝，修 catch-all HTML(200) 假绿）+ 生成区 regen 对齐 shared HEAD（extFields 退役/Int→必填 ext/字段退役）+ gen-shared.sh Json import 后处理（ce3474f/5eb0438）",
-    "trace 重灌 M03.F09.I03 28 锚；gate.py exit 0 全绿（L4.codegen.idempotent regen 幂等绿）",
-    "模拟器 live：login/两队列/预览入口 Maestro 走通（01/02 截图在案），页图渲染挡 techreq 解码（见 current_task）"
+    "T7 live 首航实修：rules 域直连（rulesBaseUrl 5214 分流三缝）+ 生成区 regen 对齐 shared HEAD + gen-shared.sh Json import 后处理（ce3474f/5eb0438）",
+    "techreq decimal 契约批（人批甲案）：shared cd8938c int32→decimal 三处 + 本仓生成区 regen BigDecimal（a71d5c2）",
+    "BigDecimal contextual 序列化器注线：gen-shared.sh 后处理 #4 + scripts/gen-shared-support/BigDecimalJsonSupport.kt 单源模板（3a53817），修 @Contextual 缺注册 live 解码炸",
+    "statusBarsPadding 全局根垫：MainActivity 根 Box 一处收口，修 edge-to-edge 顶行钮（关闭/返回）触点落状态栏死区",
+    "live 验证 PASS：登录→审核队列→预览页图（混凝土抗压）→关闭→批准队列→预览页图（土工压实度）→关闭，五截图 _work/pdf-preview-live/01-05",
+    "trace M03.F09.I03 28 锚；gate.py exit 0 全绿（收官重跑，L4.codegen.idempotent 幂等绿）"
   ],
-  "next": "用户人批契约候选（改 shared int32→decimal，calc.tsp:21 decimal 先例）→ 四生成仓 regen → 复跑 Maestro _work/pdf-preview-live/preview-live.yaml 收 03/04/05 截图 → push 等用户点头",
-  "open_questions": [
-    "techreq minValue/maxValue 契约 int32 vs live 386/1581 行小数限值——改 shared (a) / 改 rules (b,否) / 本仓绕生成面 (c,否)，待人批"
-  ],
+  "next": "push 等用户看过模拟器截图点头（全仓不 push）；遗留挂账：swift Mac 侧 swift test 复核、SampleExtWire.store.baseUrl 域直连、兄弟仓 CHANGELOG 回放清单见各仓",
+  "open_questions": [],
   "dont": [
     "不要改 .harness/stack.json 让门变松",
     "不要给 skip 的测试挂功能 ID"
   ],
-  "last_gate_passed_at": "2026-12-11T21:34:18+08:00"
+  "last_gate_passed_at": "2026-12-11T23:55:00+08:00"
 }

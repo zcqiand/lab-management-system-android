@@ -7,7 +7,7 @@
 ## [Unreleased]
 
 - **报告 PDF 预览批 T7 收官（2026-12-11，SDD 批次）——trace+门禁全绿，live 验证
-  BLOCKED 挂账（契约面，待人批）**：
+  全通过（`_work/pdf-preview-live/` 01-05 截图在案）**：
   - **T7 live 首航实修两缺陷+生成链一缺陷**（commit `ce3474f`+`5eb0438`，TDD 红先修）：
     - **rules 域直连**：report-names/参数字典/技术要求三面已迁 lab-rules:5214
       （rulesBaseUrl dev=`http://10.0.2.2:5214` / prod=`https://lab-rules.xiangru.uk`，
@@ -26,23 +26,42 @@
   - **trace+门禁**：`testDebugUnitTest -Dharness.trace=true` 重灌（M03.F09.I03 28 锚，
     含 RulesBaseUrlTest 新 2 锚）；`gate.py` exit 0 L0-L5 全绿
     （L4.codegen.idempotent 含 2026-12-11 regen 幂等绿）。
-  - **live 验证 BLOCKED（模拟器已装新 APK，login/队列/预览入口 Maestro 走通，
-    页图渲染挡在契约缺陷）**：seed 缝拉 `/api/technical-requirements`（rules 5214，
-    1581 行其中 386 行限值为小数如 0.4/1.2/4.3）解码即炸——shared 契约
-    `technical-requirement.tsp` minValue/maxValue 声明 `int32`（45/77/100 行），生成
-    kotlin `Int?` 严解码撞小数即红（截图在案：预览失败「Unexpected symbol '.' in
-    numeric literal at path $[4].minValue」）。**同缺陷家族潜伏**：swift `Int?` /
-    flutter `int?` 同型必炸，react/RN TS `number` 天然无感。DB 侧 numeric(24,12)
-    （migration 0015，见 suite 记忆 techreq-numeric-precision-e11-zeroing）——契约
-    int32 与存储/数据早已分叉。**处置按 ADR-0029 停下问人**，候选：
-    (a) 改 shared 契约 int32→decimal（calc.tsp:21 已有 decimal 先例）→ 四生成仓
-    （android/swift/flutter+TS 系无感但同批 regen 对齐）——干净解，须人批；
-    (b) 改 rules 后端四舍五入 int32——毁精度（渗透系数类），否；
-    (c) android 本仓绕生成面手解——违「API 面只认生成物」，否。
+  - **live 验证首航挡在契约缺陷（已随 shared cd8938c 人批甲案同批根治）**：seed 缝拉
+    `/api/technical-requirements`（rules 5214，1581 行其中 386 行限值为小数如 0.4/1.2/4.3）
+    解码即炸——shared 契约 `technical-requirement.tsp` minValue/maxValue 声明 `int32`
+    （45/77/100 行），生成 kotlin `Int?` 严解码撞小数即红（截图在案：预览失败
+    「Unexpected symbol '.' in numeric literal at path $[4].minValue」）。**同缺陷家族
+    潜伏**：swift `Int?` / flutter `int?` 同型必炸，react/RN TS `number` 天然无感。DB 侧
+    numeric(24,12)（migration 0015，见 suite 记忆 techreq-numeric-precision-e11-zeroing）
+    ——契约 int32 与存储/数据早已分叉。**处置=用户裁定甲案（改 shared 同批全量收口）**：
+    shared `cd8938c` int32→decimal 三处，消费仓 android/flutter/swift/react/react-native/
+    nextjs/vue 七仓同批 regen 对齐（ADR-0029 正门流程）。
+  - **BigDecimal contextual 序列化器注线（`3a53817`，decimal 批 live 二轮实修）**：
+    shared decimal 批后生成面 TechReq minValue/maxValue 落
+    `@Contextual java.math.BigDecimal?`，生成区 ContentNegotiation Json 未注册
+    contextual serializer，live 解码即炸「Serializer for class 'BigDecimal' is not found」
+    （模拟器 step-020 实锤截图在案）。根修走 gen-shared.sh 后处理 #4（ContentNegotiation
+    补丁同姿势）：serializer 单源=`scripts/gen-shared-support/BigDecimalJsonSupport.kt`
+    （checked-in 模板 regen 机械复制，number 字面量 wire `JsonUnquotedLiteral` 保数字
+    语义，反序列化全量精度无 float 损），ApiClient.kt Json 注
+    `serializersModule = BigDecimalJsonSupport.module`。
+  - **statusBarsPadding 全局根垫（`<本条 commit>`，T7 live 三轮实修）**：targetSdk 35+
+    强制 edge-to-edge 且全 app 无 inset 处理——各屏顶行画进状态栏带，左上钮（预览
+    overlay「关闭」/队列屏「返回」）触点中心落 status bar 窗口即被吞（模拟器
+    inset=128px 实锤：手动 adb tap 同样无效而列表滚动正常，Maestro step-024 假红）。
+    MainActivity 根上 `Box(Modifier.fillMaxSize().statusBarsPadding())` 一处收口，
+    全屏内容统一下移出状态栏带。
+  - **live 验证 PASS（Maestro preview-live.yaml 全步绿）**：登录→审核队列→预览页图
+    渲染（混凝土抗压强度检测报告，rules seed+print 5215 全链）→关闭→批准队列→预览
+    页图渲染（土工压实度检测报告）→关闭；「预览失败」零命中；五张截图
+    `01-logged-in`/`02-review-queue`/`03-review-pdf-preview`/`04-approval-queue`/
+    `05-approval-pdf-preview` 在 `_work/pdf-preview-live/`。收官门禁重跑 exit 0
+    L0-L5 全绿（trace 28 锚 M03.F09.I03 不变）。
   - **模拟器/环境清理注记**：emulator-5554（xrtest 冷启动）与既有 5201/5101/5214/5215
     dev 服务留置；anr-watcher 守护完成自退。
-  - **兄弟仓同步清单（本批不连带，挂账）**：flutter/react-native/swift 三仓 mirror
-    生成区 regen 挂账（本次 regen 对齐面同源）；`SampleExtWire.store.baseUrl` 仍指
+  - **兄弟仓同步清单（decimal 契约批已随人批甲案同批落实）**：shared `cd8938c` +
+    flutter/swift/react/react-native/nextjs/vue 六仓 regen 对齐同批 commit（swift 门禁
+    Mac 侧 `swift test` 复核挂账照旧）；仍挂账：`SampleExtWire.store.baseUrl` 仍指
     nextjs（F09 接样 ext 面域直连挂账，live 死路径错误被吸收不出门）。
 - **报告 PDF 预览链 T6（2026-12-11，SDD 批次）**：
   - `ui/PdfPages.kt`（新文件）：`renderPdfPages(context, bytes)`——bytes 写 cacheDir

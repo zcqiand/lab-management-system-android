@@ -5,12 +5,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -54,7 +56,17 @@ class MainActivity : ComponentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    setContent { MaterialTheme { AppRoot() } }
+    setContent {
+      MaterialTheme {
+        // statusBarsPadding 全局根垫（2026-12-11 T7 live 实修）：targetSdk 35+ 强制
+        // edge-to-edge，无 inset 处理时各屏顶行画进状态栏带——左上钮（关闭/返回）
+        // 触点中心落 status bar 窗口即被吞（模拟器 inset=128px 实锤：预览 overlay
+        // 「关闭」点击不生效，QueueScreen「返回」同死区；red 证据 .maestro/tests/
+        // 2026-12-11_232524 + _work/pdf-preview-live/ 截图）。根上一处收口，全屏
+        // 内容统一下移出状态栏带。
+        Box(modifier = Modifier.fillMaxSize().statusBarsPadding()) { AppRoot() }
+      }
+    }
   }
 }
 
