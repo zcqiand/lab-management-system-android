@@ -6,6 +6,17 @@
 
 ## [Unreleased]
 
+- **报告 PDF 预览链 T1+T2（2026-12-11，SDD 批次；T1 条目补记）**：
+  - T1（2f1e8bd）：29 份 grid manifest（`*.inject.json`）自 react 仓 `src/data/templates`
+    原样拷贝进 `app/src/main/assets/templates`（byte-exact），`GridManifests.kt` 解析/装载
+    （`GridManifestStore.parse/loadAll`，basename 注册表镜像 canonical manifests.ts 键集）。
+  - T2：`reportTemplateSeed` 移植（react canonical `reportTemplateSeed.ts` 位级同构）——
+    `StableHash.kt`（`(h*31+code)>>>0` UInt 环绕，charCodeAt=UTF-16 码元同域）+
+    `ReportTemplateSeed.kt`（UNIT_RULES/RANGE_RULES 正则表逐字、mockResult 三分支、
+    requirementFor/requirementsByGrade/requirementByZoneAndSieve/inferUnit）；JS number→string
+    插值同形助手（Kotlin toString 整数带 `.0`、科学计数域不同，按 JS 规则重排）；
+    `toFixed` = BigDecimal(精确 double).setScale HALF_UP。钉数测试 3 条全绿
+    （2026-12-11 正典 dump：39.8/40.1/7.85/0~10，node 复刻核验）。
 - **界面精简三轮（2026-12-11 用户令）**：
   - **租户切换改弹窗**：租户条平时只显「租户 x · 成员 n」，点整条弹「切换租户」对话框选目标
     （切换项不再常驻首页；无可切换租户时整条不可点；可点区铺满整条，修首版只裹文字宽度点不中）。
