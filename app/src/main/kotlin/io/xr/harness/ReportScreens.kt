@@ -33,6 +33,7 @@ import io.xr.harness.app.receiptsPhaseActSeam
 import io.xr.harness.core.ReceiptFilter
 import io.xr.harness.core.SessionStore
 import io.xr.harness.core.TokenHolder
+import io.xr.harness.core.flowStageLabel
 import io.xr.harness.ui.ReceiptsViewModel
 import io.xr.harness.ui.ReceivingFlowViewModel
 import io.xr.lab.shared.models.FlowAction
@@ -182,7 +183,7 @@ private fun ReportPhaseRow(
             )
           }
       Text(
-          text = receipt.flowStatus.value,
+          text = flowStageLabel(status = receipt.flowStatus),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
       )

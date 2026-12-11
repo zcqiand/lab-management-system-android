@@ -36,6 +36,7 @@ import io.xr.harness.app.receiptsListSeam
 import io.xr.harness.core.ReceiptFilter
 import io.xr.harness.core.SessionStore
 import io.xr.harness.core.TokenHolder
+import io.xr.harness.core.flowStageLabel
 import io.xr.harness.ui.AssignTaskViewModel
 import io.xr.harness.ui.ReceiptsViewModel
 import io.xr.harness.ui.ReceivingFlowViewModel
@@ -141,7 +142,10 @@ private fun AssignSearchRow(
   }
 }
 
-/** 列表体（ColumnScope 扩展取 weight）：行勾选 + 行进安排表单。 */
+/**
+ * 列表体（ColumnScope 扩展取 weight）：行勾选 + 行进安排表单。 勾选仅 task_assignment（分配中）行可选，其余环节置灰禁选（接样列表 2026-12-11
+ * 用户裁同款）；阶段显中文。
+ */
 @Composable
 private fun ColumnScope.AssignItemsList(
     items: List<SampleReceipt>,
@@ -150,6 +154,7 @@ private fun ColumnScope.AssignItemsList(
 ) {
   LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
     items(items, key = { it.id }) { r ->
+      val selectable = r.flowStatus == FlowStatus.task_assignment
       Row(
           modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable { onOpen(r) },
           verticalAlignment = Alignment.CenterVertically,
@@ -157,19 +162,22 @@ private fun ColumnScope.AssignItemsList(
         Checkbox(
             checked = r.id in selected,
             onCheckedChange = {
-              if (r.id in selected) {
-                selected.remove(r.id)
-              } else {
-                selected.add(r.id)
+              if (selectable) {
+                if (r.id in selected) {
+                  selected.remove(r.id)
+                } else {
+                  selected.add(r.id)
+                }
               }
             },
+            enabled = selectable,
         )
         Column {
           Text(text = r.commissionCode, style = MaterialTheme.typography.bodyLarge)
           Text(
               text =
                   (r.assigneeName?.let { "$it · ${r.plannedTestDate ?: "日期未定"}" } ?: "未安排") +
-                      " · ${r.flowStatus.value}",
+                      " · ${flowStageLabel(status = r.flowStatus)}",
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
