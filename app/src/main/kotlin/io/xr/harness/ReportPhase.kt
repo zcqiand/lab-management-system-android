@@ -1,5 +1,9 @@
 package io.xr.harness
 
+import io.xr.harness.core.APPROVAL_FILTER_LABELS
+import io.xr.harness.core.RECEIPTING_FILTER_LABELS
+import io.xr.harness.core.REVIEW_FILTER_LABELS
+import io.xr.harness.core.ReceiptFilterLabels
 import io.xr.lab.shared.models.FlowAction
 import io.xr.lab.shared.models.FlowStatus
 
@@ -44,6 +48,16 @@ val ReportPhase.submitLabel: String
         ReportPhase.Approval -> "批准"
         ReportPhase.Issuance -> "发放"
         ReportPhase.Archived -> "归档完成"
+      }
+
+/** 三态过滤阶段标签（队列批量动作批 T4 派单裁定）：审核/批准各按阶段语义映射； 发放/归档无队列屏（F07/F08 已废弃 ADR-0059），兜底接样正典组。 */
+val ReportPhase.filterLabels: ReceiptFilterLabels
+  get() =
+      when (this) {
+        ReportPhase.Review -> REVIEW_FILTER_LABELS
+        ReportPhase.Approval -> APPROVAL_FILTER_LABELS
+        ReportPhase.Issuance -> RECEIPTING_FILTER_LABELS
+        ReportPhase.Archived -> RECEIPTING_FILTER_LABELS
       }
 
 /** act 动作文案（确认弹窗「动作」行；swift FlowAction.label 同位）。 */

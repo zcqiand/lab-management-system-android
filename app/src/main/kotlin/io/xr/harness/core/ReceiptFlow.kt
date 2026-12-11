@@ -21,6 +21,32 @@ enum class ReceiptFilter(val queryValue: String?) {
   Submitted("submitted"),
 }
 
+/**
+ * 三态过滤阶段标签组（队列批量动作批 T4 派单裁定）：queryValue 是唯一查询契约，文案按阶段映射—— 审核 全部/未审核/已审核、批准 全部/未批准 /已批准、分配
+ * 全部/未分配/已分配；接样正典 全部/未提交/已提交 byte-identical 不随阶段漂移。
+ */
+data class ReceiptFilterLabels(val all: String, val notYet: String, val submitted: String)
+
+/** 接样三态标签（swift ReceiptsFilterRow 正典，逐字保持）。 */
+val RECEIPTING_FILTER_LABELS = ReceiptFilterLabels(all = "全部", notYet = "未提交", submitted = "已提交")
+
+/** 审核队列三态标签（阶段语义，QueueFilterTest 钉死）。 */
+val REVIEW_FILTER_LABELS = ReceiptFilterLabels(all = "全部", notYet = "未审核", submitted = "已审核")
+
+/** 批准队列三态标签（阶段语义，QueueFilterTest 钉死）。 */
+val APPROVAL_FILTER_LABELS = ReceiptFilterLabels(all = "全部", notYet = "未批准", submitted = "已批准")
+
+/** 分配队列三态标签（阶段语义，QueueFilterTest 钉死）。 */
+val ASSIGNMENT_FILTER_LABELS = ReceiptFilterLabels(all = "全部", notYet = "未分配", submitted = "已分配")
+
+/** 三态过滤显示文案（✓ 选中标记由 UI 层拼接）。 */
+fun receiptFilterLabel(filter: ReceiptFilter, labels: ReceiptFilterLabels): String =
+    when (filter) {
+      ReceiptFilter.All -> labels.all
+      ReceiptFilter.NotYet -> labels.notYet
+      ReceiptFilter.Submitted -> labels.submitted
+    }
+
 /** 分页钉值（家族约定，detekt MagicNumber 收口）。 */
 object ReceiptsPaging {
   const val DEFAULT_PAGE = 1

@@ -33,12 +33,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.xr.harness.app.receiptsActSeam
 import io.xr.harness.app.receiptsListSeam
+import io.xr.harness.core.RECEIPTING_FILTER_LABELS
 import io.xr.harness.core.ReceiptFilter
+import io.xr.harness.core.ReceiptFilterLabels
 import io.xr.harness.core.SessionStore
 import io.xr.harness.core.TokenHolder
 import io.xr.harness.core.dateOnly
 import io.xr.harness.core.flowStageLabel
 import io.xr.harness.core.isReceivingStage
+import io.xr.harness.core.receiptFilterLabel
 import io.xr.harness.ui.ReceiptsViewModel
 import io.xr.harness.ui.ReceivingFlowViewModel
 import io.xr.lab.shared.models.FlowAction
@@ -82,6 +85,7 @@ internal fun ReceiptsListScreen(
     ReceiptsFilterRow(
         selected = filter,
         isLoading = isLoading,
+        labels = RECEIPTING_FILTER_LABELS,
         onSelect = { f ->
           filter = f
           scope.launch { vm.load(f, keyword) }
@@ -271,23 +275,22 @@ private fun ReceiptsSearchRow(
   }
 }
 
-/** 三态过滤行（swift 同款 全部/未提交/已提交 + ✓ 当前项）。 */
+/**
+ * 三态过滤行（swift 同款 + ✓ 当前项；队列批量动作批 T4 阶段标签参数化）：文案由 labels 决定， 接样传 RECEIPTING_FILTER_LABELS 保持正典逐字，
+ * 审核/批准/分配各传阶段映射组。
+ */
 @Composable
-private fun ReceiptsFilterRow(
+internal fun ReceiptsFilterRow(
     selected: ReceiptFilter,
     isLoading: Boolean,
+    labels: ReceiptFilterLabels,
     onSelect: (ReceiptFilter) -> Unit,
 ) {
   Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     ReceiptFilter.entries.forEach { f ->
       TextButton(onClick = { onSelect(f) }, enabled = !isLoading) {
         Text(
-            text =
-                when (f) {
-                  ReceiptFilter.All -> "全部"
-                  ReceiptFilter.NotYet -> "未提交"
-                  ReceiptFilter.Submitted -> "已提交"
-                } + if (selected == f) " ✓" else "",
+            text = receiptFilterLabel(filter = f, labels = labels) + if (selected == f) " ✓" else ""
         )
       }
     }

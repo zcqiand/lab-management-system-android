@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import io.xr.harness.app.receiptsAssignActSeam
 import io.xr.harness.app.receiptsAssignTaskSeam
 import io.xr.harness.app.receiptsListSeam
+import io.xr.harness.core.ASSIGNMENT_FILTER_LABELS
 import io.xr.harness.core.ReceiptFilter
 import io.xr.harness.core.SessionStore
 import io.xr.harness.core.TokenHolder
@@ -54,26 +55,21 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun AssignQueueScreen(onBack: () -> Unit, store: SessionStore, tokens: TokenHolder) {
   val scope = rememberCoroutineScope()
-  val vm = remember {
-    ReceiptsViewModel(ReceiptsViewModel.Seams(list = receiptsListSeam(store, tokens)))
-  }
+  val vm = rememberQueueListVm(store = store, tokens = tokens)
   // operator = 真会话身份（REQ-2026-004 Q3 同源）；缺席为空串，act 时被 VM 守卫拦下
-  val flowVm = remember {
-    ReceivingFlowViewModel(
-        operatorName = store.username.orEmpty(),
-        act = receiptsAssignActSeam(store, tokens, store.username.orEmpty()),
-    )
-  }
+  val flowVm = rememberAssignFlowVm(store = store, tokens = tokens)
   val items by vm.items.collectAsState()
   val isLoading by vm.isLoading.collectAsState()
   val error by vm.error.collectAsState()
   val hasMore by vm.hasMore.collectAsState()
   var keyword by remember { mutableStateOf("") }
+  // 队列批量动作批 T4：三态过滤（全部/未分配/已分配），选中改态经 LaunchedEffect(refresh, filter) 重查
+  var filter by remember { mutableStateOf(ReceiptFilter.All) }
   val selected = remember { mutableStateListOf<String>() }
   var assignFor by remember { mutableStateOf<SampleReceipt?>(null) }
   var refresh by remember { mutableStateOf(0) }
 
-  LaunchedEffect(refresh) { vm.load(ReceiptFilter.All, keyword, FlowStatus.task_assignment) }
+  LaunchedEffect(refresh, filter) { vm.load(filter, keyword, FlowStatus.task_assignment) }
 
   val target = assignFor
   if (target != null) {
@@ -93,13 +89,19 @@ internal fun AssignQueueScreen(onBack: () -> Unit, store: SessionStore, tokens: 
   Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
     AssignQueueHeader(onBack = onBack, isLoading = isLoading)
     Spacer(modifier = Modifier.height(8.dp))
+    // @entry M03.F02.I04 — 任务分配三态过滤器（队列批量动作批 T4）
+    // 三态过滤行在搜索行上方（全部/未分配/已分配，ReceiptsFilterRow 形状 ✓ 标记）
+    ReceiptsFilterRow(
+        selected = filter,
+        isLoading = isLoading,
+        labels = ASSIGNMENT_FILTER_LABELS,
+        onSelect = { filter = it },
+    )
     AssignSearchRow(
         keyword = keyword,
         isLoading = isLoading,
         onKeywordChange = { keyword = it },
-        onSearch = {
-          scope.launch { vm.load(ReceiptFilter.All, keyword, FlowStatus.task_assignment) }
-        },
+        onSearch = { scope.launch { vm.load(filter, keyword, FlowStatus.task_assignment) } },
     )
     error?.let {
       Spacer(modifier = Modifier.height(8.dp))
@@ -147,6 +149,23 @@ private fun AssignQueueHeader(onBack: () -> Unit, isLoading: Boolean) {
     Text(text = "任务分配", style = MaterialTheme.typography.headlineMedium)
   }
 }
+
+/** 队列列表 VM 便捷构造（receiptsListSeam 三队列同形；抽层守 detekt LongMethod 线，队列批量动作批 T4）。 */
+@Composable
+private fun rememberQueueListVm(store: SessionStore, tokens: TokenHolder): ReceiptsViewModel =
+    remember {
+      ReceiptsViewModel(ReceiptsViewModel.Seams(list = receiptsListSeam(store, tokens)))
+    }
+
+/** 分配 act VM 便捷构造（缝钉分配环节，operator=真会话身份；队列批量动作批 T4 同批抽层）。 */
+@Composable
+private fun rememberAssignFlowVm(store: SessionStore, tokens: TokenHolder): ReceivingFlowViewModel =
+    remember {
+      ReceivingFlowViewModel(
+          operatorName = store.username.orEmpty(),
+          act = receiptsAssignActSeam(store, tokens, store.username.orEmpty()),
+      )
+    }
 
 /** 队列搜索行（委托编号关键字，环节钉死不变）。 */
 @Composable

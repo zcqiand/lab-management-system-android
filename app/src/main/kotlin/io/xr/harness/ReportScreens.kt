@@ -76,14 +76,16 @@ internal fun ReportPhaseQueueScreen(
   val loadError by vm.error.collectAsState()
   val hasMore by vm.hasMore.collectAsState()
   var keyword by remember { mutableStateOf("") }
+  // 队列批量动作批 T4：三态过滤随阶段标签映射（审核 全部/未审核/已审核、批准 全部/未批准/已批准），选中即重查
+  var filter by remember { mutableStateOf(ReceiptFilter.All) }
   var actTarget by remember { mutableStateOf<ActTarget?>(null) }
   var actError by remember { mutableStateOf<String?>(null) }
   var refresh by remember { mutableStateOf(0) }
   // 报告 PDF 预览目标（设计 D1）：行「预览」钮置 id+categoryCode，非空即全屏 overlay（早退路由）。
   var previewTarget by remember { mutableStateOf<SampleReceipt?>(null) }
 
-  // 队列查询钉死本阶段环节（I01），不串档
-  LaunchedEffect(refresh) { vm.load(ReceiptFilter.All, keyword, phase.flowStatus) }
+  // 队列查询钉死本阶段环节（I01），不串档；过滤态随选中态入查询（T4）
+  LaunchedEffect(refresh, filter) { vm.load(filter, keyword, phase.flowStatus) }
 
   val preview = previewTarget
   if (preview != null) {
@@ -118,11 +120,20 @@ internal fun ReportPhaseQueueScreen(
   Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
     ReportQueueHeader(phase = phase, onBack = onBack, isLoading = isLoading)
     Spacer(modifier = Modifier.height(8.dp))
+    // @entry M03.F05.I04 — 报告审核三态过滤器（全部/未审核/已审核，队列批量动作批 T4）
+    // @entry M03.F06.I04 — 报告批准三态过滤器（全部/未批准/已批准，队列批量动作批 T4）
+    // 三态过滤行在搜索行上方，选中改态经 LaunchedEffect(refresh, filter) 重查（ReceiptsFilterRow 形状 ✓ 标记）
+    ReceiptsFilterRow(
+        selected = filter,
+        isLoading = isLoading,
+        labels = phase.filterLabels,
+        onSelect = { filter = it },
+    )
     ReportQueueSearchRow(
         keyword = keyword,
         isLoading = isLoading,
         onKeywordChange = { keyword = it },
-        onSearch = { scope.launch { vm.load(ReceiptFilter.All, keyword, phase.flowStatus) } },
+        onSearch = { scope.launch { vm.load(filter, keyword, phase.flowStatus) } },
     )
     loadError?.let {
       Spacer(modifier = Modifier.height(8.dp))
