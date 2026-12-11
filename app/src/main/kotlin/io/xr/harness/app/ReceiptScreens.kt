@@ -29,6 +29,7 @@ import io.xr.harness.ReceiptFormTarget
 import io.xr.harness.ReportPreviewScreen
 import io.xr.harness.core.SessionStore
 import io.xr.harness.core.TokenHolder
+import io.xr.harness.core.flowStageLabel
 import io.xr.harness.ui.ReceiptDeleteViewModel
 import io.xr.harness.ui.ReceiptDetailViewModel
 import io.xr.harness.ui.ReceiptFormFields
@@ -247,7 +248,7 @@ private fun ReceiptDetailFields(r: SampleReceipt) {
     DetailRow("样品来源", r.sampleSource)
     DetailRow("检测性质", r.testCategory)
     DetailRow("合同 ID", r.contractId)
-    DetailRow("当前环节", r.flowStatus.value)
+    DetailRow("当前环节", flowStageLabel(status = r.flowStatus))
     DetailRow("检测结果", resultLabel(r.result))
     DetailRow("检测负责人", r.assigneeName)
     DetailRow("计划检测日期", r.plannedTestDate)

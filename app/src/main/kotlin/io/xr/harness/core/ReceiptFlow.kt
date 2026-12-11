@@ -26,3 +26,19 @@ object ReceiptsPaging {
   const val DEFAULT_PAGE = 1
   const val DEFAULT_PAGE_SIZE = 20
 }
+
+/** 流程阶段中文名（UI 展示字面，react src/lib/flow-labels.ts 正典镜像）：契约不携带展示标签， 值 → 中文文案纯映射（非平行类型，不重复定义结构）。 */
+fun flowStageLabel(status: FlowStatus): String =
+    when (status) {
+      FlowStatus.receiving -> "接样中"
+      FlowStatus.task_assignment -> "分配中"
+      FlowStatus.data_entry -> "录入中"
+      FlowStatus.review -> "审核中"
+      FlowStatus.approval -> "批准中"
+      FlowStatus.issuance -> "发放中"
+      FlowStatus.archived -> "归档中"
+      FlowStatus.completed -> "已归档"
+    }
+
+/** 接样环节判定（react ReceiptsList rowActions 正典同位）：仅 receiving 行可提交/编辑/勾选。 */
+fun isReceivingStage(status: FlowStatus): Boolean = status == FlowStatus.receiving

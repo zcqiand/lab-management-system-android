@@ -1,6 +1,7 @@
 package io.xr.harness
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -25,7 +27,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -127,7 +132,10 @@ private fun ProfileCard(ready: SessionState.Ready, user: WhoamiUser?) {
   }
 }
 
-/** 租户条（资料卡下方低调行，租户信息/切换功能不删只降级：当前租户+成员数；多租户点选切换）。 */
+/**
+ * 租户条（资料卡下方低调行，租户信息/切换功能不删只降级：当前租户+成员数）。 切换选项平时不露出，点租户条弹对话框选择（2026-12-11
+ * 用户令：点击之后再跳出切换）；无可切换租户时整条不可点。
+ */
 @Composable
 private fun TenantBar(
     vm: AuthViewModel,
@@ -136,7 +144,14 @@ private fun TenantBar(
     busy: Boolean,
 ) {
   val scope = rememberCoroutineScope()
-  Card(modifier = Modifier.fillMaxWidth()) {
+  var showSwitch by remember { mutableStateOf(false) }
+  val others = tenants.filter { it.tenantId != ready.tenantId }
+  Card(
+      modifier =
+          Modifier.fillMaxWidth().clickable(enabled = !busy && others.isNotEmpty()) {
+            showSwitch = true
+          }
+  ) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
       Text(
           text =
@@ -148,24 +163,37 @@ private fun TenantBar(
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      tenants
-          .filter { it.tenantId != ready.tenantId }
-          .forEach { t ->
-            TextButton(
-                onClick = { scope.launch { vm.switchTenant(t.tenantId) } },
-                enabled = !busy,
-            ) {
-              Text(
-                  text =
-                      buildString {
-                        append("切换到 ")
-                        append(t.name ?: t.tenantId)
-                      },
-                  style = MaterialTheme.typography.bodySmall,
-              )
+    }
+  }
+  if (showSwitch) {
+    AlertDialog(
+        onDismissRequest = { showSwitch = false },
+        title = { Text(text = "切换租户", style = MaterialTheme.typography.titleMedium) },
+        text = {
+          Column {
+            others.forEach { t ->
+              TextButton(
+                  onClick = {
+                    showSwitch = false
+                    scope.launch { vm.switchTenant(t.tenantId) }
+                  },
+                  enabled = !busy,
+              ) {
+                Text(
+                    text =
+                        buildString {
+                          append("切换到 ")
+                          append(t.name ?: t.tenantId)
+                        },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+              }
             }
           }
-    }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = { showSwitch = false }) { Text(text = "取消") } },
+    )
   }
 }
 

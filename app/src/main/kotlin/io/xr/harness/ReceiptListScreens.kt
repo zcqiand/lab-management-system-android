@@ -36,6 +36,8 @@ import io.xr.harness.app.receiptsListSeam
 import io.xr.harness.core.ReceiptFilter
 import io.xr.harness.core.SessionStore
 import io.xr.harness.core.TokenHolder
+import io.xr.harness.core.flowStageLabel
+import io.xr.harness.core.isReceivingStage
 import io.xr.harness.ui.ReceiptsViewModel
 import io.xr.harness.ui.ReceivingFlowViewModel
 import io.xr.lab.shared.models.FlowAction
@@ -256,7 +258,10 @@ private fun ReceiptsFilterRow(
   }
 }
 
-/** 列表行：勾选 + 委托编号 + 阶段 · 时间（勾选区切多选，其余整行点击进详情）。 */
+/**
+ * 列表行：勾选 + 委托编号 + 阶段 · 时间（勾选区切多选，其余整行点击进详情）。 勾选仅 receiving 行可选（react rowActions 正典同位，2026-12-11
+ * 用户令）；阶段显中文。
+ */
 @Composable
 private fun ReceiptsRow(
     r: SampleReceipt,
@@ -264,15 +269,20 @@ private fun ReceiptsRow(
     onToggle: () -> Unit,
     onOpen: (String) -> Unit,
 ) {
+  val selectable = isReceivingStage(status = r.flowStatus)
   Row(
       modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable { onOpen(r.id) },
       verticalAlignment = Alignment.CenterVertically,
   ) {
-    Checkbox(checked = checked, onCheckedChange = { onToggle() })
+    Checkbox(
+        checked = checked,
+        onCheckedChange = { if (selectable) onToggle() },
+        enabled = selectable,
+    )
     Column {
       Text(text = r.commissionCode, style = MaterialTheme.typography.bodyLarge)
       Text(
-          text = "${r.flowStatus.value} · ${r.createdAt}",
+          text = "${flowStageLabel(status = r.flowStatus)} · ${r.createdAt}",
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
