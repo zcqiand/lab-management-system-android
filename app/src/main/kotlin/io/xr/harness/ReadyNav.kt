@@ -15,6 +15,8 @@ internal class ReadyNav(
     val user: WhoamiUser?,
     val store: SessionStore,
     val tokens: TokenHolder,
+    /** prod 判定（BuildConfig.BUILD_TYPE==release，MainActivity 先例）：报告 PDF 预览 print 基址消费。 */
+    val isProdBuild: Boolean,
 )
 
 /** 就绪子屏路由（AppRoot 瘦身，ADR-0059 同款收口）：receipts/assign/review/approval，null=账户页。 */
@@ -32,6 +34,7 @@ internal fun ReadyRouter(
         ReportPhaseQueueScreen(
             phase = ReportPhase.Review,
             onBack = { onOpen(null) },
+            isProdBuild = nav.isProdBuild,
             store = nav.store,
             tokens = nav.tokens,
         )
@@ -39,6 +42,7 @@ internal fun ReadyRouter(
         ReportPhaseQueueScreen(
             phase = ReportPhase.Approval,
             onBack = { onOpen(null) },
+            isProdBuild = nav.isProdBuild,
             store = nav.store,
             tokens = nav.tokens,
         )

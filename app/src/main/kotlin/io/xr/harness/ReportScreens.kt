@@ -41,13 +41,14 @@ import io.xr.lab.shared.models.FlowActionResult
 import io.xr.lab.shared.models.SampleReceipt
 import kotlinx.coroutines.launch
 
-/** 单阶段队列屏（swift ReportPhaseView 同构）：查询钉死本阶段环节，行三动作走 phase act。 */
+/** 单阶段队列屏（swift ReportPhaseView 同构）：查询钉死本阶段环节，行四动作（预览首位+三动作 phase act）。 */
 // @entry M03.F05.I02 — 审核阶段提交/退回（行三动作 phase act）
 // @entry M03.F06.I02 — 批准阶段提交/驳回
 @Composable
 internal fun ReportPhaseQueueScreen(
     phase: ReportPhase,
     onBack: () -> Unit,
+    isProdBuild: Boolean,
     store: SessionStore,
     tokens: TokenHolder,
 ) {
@@ -63,9 +64,25 @@ internal fun ReportPhaseQueueScreen(
   var actTarget by remember { mutableStateOf<ActTarget?>(null) }
   var actError by remember { mutableStateOf<String?>(null) }
   var refresh by remember { mutableStateOf(0) }
+  // 报告 PDF 预览目标（设计 D1）：行「预览」钮置 id+categoryCode，非空即全屏 overlay（早退路由）。
+  var previewTarget by remember { mutableStateOf<SampleReceipt?>(null) }
 
   // 队列查询钉死本阶段环节（I01），不串档
   LaunchedEffect(refresh) { vm.load(ReceiptFilter.All, keyword, phase.flowStatus) }
+
+  val preview = previewTarget
+  if (preview != null) {
+    // 报告 PDF 预览全屏 overlay（ReceiptDetailScreen showPreview 先例形状，M03.F09.I03 复用锚 D2）。
+    ReportPdfPreviewScreen(
+        receiptId = preview.id,
+        categoryCode = preview.categoryCode,
+        isProdBuild = isProdBuild,
+        onClose = { previewTarget = null },
+        store = store,
+        tokens = tokens,
+    )
+    return
+  }
 
   val onActDone: (List<FlowActionResult>, String?) -> Unit = { results, message ->
     vm.apply(results)
@@ -101,7 +118,12 @@ internal fun ReportPhaseQueueScreen(
       Text(text = it, color = MaterialTheme.colorScheme.error)
     }
     Spacer(modifier = Modifier.height(8.dp))
-    ReportQueueList(items = items, submitLabel = phase.submitLabel, onAct = { actTarget = it })
+    ReportQueueList(
+        items = items,
+        submitLabel = phase.submitLabel,
+        onAct = { actTarget = it },
+        onPreview = { previewTarget = it },
+    )
     ReceiptsLoadMoreButton(
         hasMore = hasMore,
         isLoading = isLoading,
@@ -152,20 +174,22 @@ private fun ColumnScope.ReportQueueList(
     items: List<SampleReceipt>,
     submitLabel: String,
     onAct: (ActTarget) -> Unit,
+    onPreview: (SampleReceipt) -> Unit,
 ) {
   LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
     items(items, key = { it.id }) { r ->
-      ReportPhaseRow(receipt = r, submitLabel = submitLabel, onAct = onAct)
+      ReportPhaseRow(receipt = r, submitLabel = submitLabel, onAct = onAct, onPreview = onPreview)
     }
   }
 }
 
-/** 阶段行：委托编号 + 报告编号（后端生成只显示）+ 三动作（本阶段 submit / 退回 / 撤回）。 */
+/** 阶段行：委托编号 + 报告编号（后端生成只显示）+ 四动作（预览首位 / 本阶段 submit / 退回 / 撤回）。 */
 @Composable
 private fun ReportPhaseRow(
     receipt: SampleReceipt,
     submitLabel: String,
     onAct: (ActTarget) -> Unit,
+    onPreview: (SampleReceipt) -> Unit,
 ) {
   Row(
       modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
@@ -188,6 +212,8 @@ private fun ReportPhaseRow(
           color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
+    // 预览首位（设计 D1）：审核/批准两队列同屏同形，入 PDF 全屏 overlay。
+    TextButton(onClick = { onPreview(receipt) }) { Text(text = "预览") }
     TextButton(onClick = { onAct(ActTarget(FlowAction.submit, receipt)) }) {
       Text(text = submitLabel)
     }

@@ -5,9 +5,9 @@ complexity:
     active: true
     excludes: ['**/HarnessTraceListener.kt', '**/src/test/**/*.kt', '**/core/ReportTemplate.kt', '**/core/ReportTemplateSeed.kt'] # porter 类职责单一豁免同前；测试类多 @Test 方法即形态本身（逐测一行为一断言），测试类豁免 2026-10-19 会话持久化切片；报告链 T2/T3 装配+seed 函数集=canonical reportTemplateData/reportTemplateSeed 单文件同构（2026-12-11 定向豁免）
   LongMethod:
-    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt'] # 前六 glob=detekt 默认 test 排除，部分覆盖会 clobber 故逐条随行；报告链 T3 assembleConcreteReport/resolveSource=react canonical 位级移植面，拆函数破坏 canonical 对齐与评审 diff（2026-12-11 定向豁免）
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt', '**/ReportScreens.kt'] # 前六 glob=detekt 默认 test 排除，部分覆盖会 clobber 故逐条随行；报告链 T3 assembleConcreteReport/resolveSource=react canonical 位级移植面，拆函数破坏 canonical 对齐与评审 diff（2026-12-11 定向豁免）；报告链 T6 队列屏 PDF 预览 overlay 早退路由段=ReceiptDetailScreen showPreview 先例形状整段移植，拆出反碎路由语义（2026-12-11 定向豁免）
   LongParameterList:
-    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt', '**/ui/ReportPdfPreviewViewModel.kt'] # 默认 test 排除随行；报告链 T3 resolveSource/flattenForDocx 六参=SDD brief 钉签名（Task 4/5 消费，TS 逐字同形）；报告链 T5 VM 七缝+manifestsLoad 八参=SDD brief 钉签名（2026-12-11 定向豁免）
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt', '**/ui/ReportPdfPreviewViewModel.kt', '**/ReportPdfPreviewScreen.kt', '**/ReadyNav.kt'] # 默认 test 排除随行；报告链 T3 resolveSource/flattenForDocx 六参=SDD brief 钉签名（Task 4/5 消费，TS 逐字同形）；报告链 T5 VM 七缝+manifestsLoad 八参=SDD brief 钉签名（2026-12-11 定向豁免）；报告链 T6 预览屏六参=isProdBuild 增一 brief 钉签名、ReadyNav 载体对象七→八字段同增（2026-12-11 定向豁免）
   CyclomaticComplexMethod:
     excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt', '**/core/ReportTemplateSeed.kt'] # 默认 test 排除随行；报告链 T2/T3 jsNum/resolveSource 分支树=JS 语义逐字移植，分支即正典本身（2026-12-11 定向豁免）
   ComplexCondition:

@@ -6,6 +6,29 @@
 
 ## [Unreleased]
 
+- **报告 PDF 预览链 T6（2026-12-11，SDD 批次）**：
+  - `ui/PdfPages.kt`（新文件）：`renderPdfPages(context, bytes)`——bytes 写 cacheDir
+    临时文件 → `ParcelFileDescriptor.open` → `PdfRenderer` 逐页 `openPage` 渲
+    ARGB_8888 bitmap（页宽×2 倍密度，设计 D5 首版无缩放手势钉 2 倍）→ 页图列表，
+    finally 关闭 renderer/fd 并删临时文件。PdfRenderer 仅运行时可用（JVM 单测不可跑），
+    纯 display 面按会话先例豁免红。
+  - `ReportPdfPreviewScreen.kt`（新文件）：全屏 overlay（ReceiptDetailScreen
+    showPreview 先例形状）——顶行「关闭」Button +「报告预览」标题；VM state 分支
+    Loading→「生成预览中…」、Error→红字「预览失败：message」（message 原样上浮）、
+    Ready→页图 LazyColumn 纵向滚动（IO 线程渲染，失败红字呈错不崩）。ext 补录门照
+    ReportPreviewScreen 家族形状：装载后按首样品判 needsForm，缺则先补录后渲染
+    （SampleExtFormScreen 复用），onSaved 重跑 load（补录值进合成样品名）。
+    VM 八缝装配处（T5 缝组+T4 printApi+GridManifestStore.loadAll assets 开流）。
+  - `ReportScreens.kt`：ReportPhaseQueueScreen 增 `previewTarget` 态 + `isProdBuild`
+    形参——非空即渲染 ReportPdfPreviewScreen 并 `return`（早退路由）；ReportPhaseRow
+    增首位「预览」TextButton（设计 D1：审核/批准两队列同屏同形）。
+  - `ReadyNav.kt`/`MainActivity.kt`：ReadyNav 增 `isProdBuild` 臂（AppRoot 以
+    `selector.isProd` 即 `BuildConfig.BUILD_TYPE == "release"` 灌入，MainActivity 先例），
+    ReadyRouter 传入队列屏。
+  - UI 面 per brief Step 4 豁免红（无新纯逻辑）；全量回归 110 tests 0 failures；
+    ktfmt/detekt/assembleDebug 全绿；detekt 豁免随批落 yml（预览屏六参 brief 钉签名
+    + ReadyNav 载体对象八字段 LongParameterList、队列屏 overlay 早退路由段
+    LongMethod，均 dated 2026-12-11）。
 - **报告 PDF 预览链 T5（2026-12-11，SDD 批次）**：
   - `ui/ReportPdfPreviewViewModel.kt`：报告 PDF 预览编排 VM（三态
     `PdfState.Loading/Error/Ready` + `state` StateFlow + `samples` StateFlow 供 T6 ext

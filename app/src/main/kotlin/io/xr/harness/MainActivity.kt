@@ -157,6 +157,7 @@ fun AppRoot() {
                     user = user,
                     store = store,
                     tokens = tokens,
+                    isProdBuild = selector.isProd,
                 ),
             // 首页后端徽标只读展示名（KnownBackends 标签表；selectedKey 是普通 getter，重组跟随会话态）
             backendLabel =
