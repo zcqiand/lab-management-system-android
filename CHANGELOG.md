@@ -6,6 +6,44 @@
 
 ## [Unreleased]
 
+- **报告 PDF 预览批 T7 收官（2026-12-11，SDD 批次）——trace+门禁全绿，live 验证
+  BLOCKED 挂账（契约面，待人批）**：
+  - **T7 live 首航实修两缺陷+生成链一缺陷**（commit `ce3474f`+`5eb0438`，TDD 红先修）：
+    - **rules 域直连**：report-names/参数字典/技术要求三面已迁 lab-rules:5214
+      （rulesBaseUrl dev=`http://10.0.2.2:5214` / prod=`https://lab-rules.xiangru.uk`，
+      KnownBackends 命名常量+RulesBaseUrlTest 两锚）。ReportPdfPreviewWire 三缝基址
+      分流，修 GET /api/report-names/links/parameter 落 nextjs catch-all HTML(200)
+      假绿（家族「消费仓缺 rules-dispatch」指纹 android 版首航命中）。
+    - **生成区 regen 对齐 shared HEAD**：InspectionReportName.extFields 退役
+      （2026-12-01 裁定）→ app 面 ReportNameRow 恒空投影 + `core/ExtFieldDef.kt`
+      本地件（react ExtFieldDefLike 先例，枚举 UPPER+@SerialName 保 wire 值）；
+      Sample/TestRecord.ext 转必填；curingCondition/age 字段退役分支移除；
+      InspectionParameter rawName/canonicalName/aliases 陈旧缺件补齐。
+    - **gen-shared.sh 后处理补丁 3 补 Json import**：注入
+      `json(Json { ignoreUnknownKeys = true })`（2026-12-11 lab 仓 live 实证：receipts
+      列表条目多返 `"ext":{}` 未知键严格解码即炸）同批补
+      `kotlinx.serialization.json.Json` import——原为一次性手改断链，regen 即编译红。
+  - **trace+门禁**：`testDebugUnitTest -Dharness.trace=true` 重灌（M03.F09.I03 28 锚，
+    含 RulesBaseUrlTest 新 2 锚）；`gate.py` exit 0 L0-L5 全绿
+    （L4.codegen.idempotent 含 2026-12-11 regen 幂等绿）。
+  - **live 验证 BLOCKED（模拟器已装新 APK，login/队列/预览入口 Maestro 走通，
+    页图渲染挡在契约缺陷）**：seed 缝拉 `/api/technical-requirements`（rules 5214，
+    1581 行其中 386 行限值为小数如 0.4/1.2/4.3）解码即炸——shared 契约
+    `technical-requirement.tsp` minValue/maxValue 声明 `int32`（45/77/100 行），生成
+    kotlin `Int?` 严解码撞小数即红（截图在案：预览失败「Unexpected symbol '.' in
+    numeric literal at path $[4].minValue」）。**同缺陷家族潜伏**：swift `Int?` /
+    flutter `int?` 同型必炸，react/RN TS `number` 天然无感。DB 侧 numeric(24,12)
+    （migration 0015，见 suite 记忆 techreq-numeric-precision-e11-zeroing）——契约
+    int32 与存储/数据早已分叉。**处置按 ADR-0029 停下问人**，候选：
+    (a) 改 shared 契约 int32→decimal（calc.tsp:21 已有 decimal 先例）→ 四生成仓
+    （android/swift/flutter+TS 系无感但同批 regen 对齐）——干净解，须人批；
+    (b) 改 rules 后端四舍五入 int32——毁精度（渗透系数类），否；
+    (c) android 本仓绕生成面手解——违「API 面只认生成物」，否。
+  - **模拟器/环境清理注记**：emulator-5554（xrtest 冷启动）与既有 5201/5101/5214/5215
+    dev 服务留置；anr-watcher 守护完成自退。
+  - **兄弟仓同步清单（本批不连带，挂账）**：flutter/react-native/swift 三仓 mirror
+    生成区 regen 挂账（本次 regen 对齐面同源）；`SampleExtWire.store.baseUrl` 仍指
+    nextjs（F09 接样 ext 面域直连挂账，live 死路径错误被吸收不出门）。
 - **报告 PDF 预览链 T6（2026-12-11，SDD 批次）**：
   - `ui/PdfPages.kt`（新文件）：`renderPdfPages(context, bytes)`——bytes 写 cacheDir
     临时文件 → `ParcelFileDescriptor.open` → `PdfRenderer` 逐页 `openPage` 渲

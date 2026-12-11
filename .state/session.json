@@ -1,13 +1,20 @@
 {
   "schema": 1,
   "project": "lab-management-system-android",
-  "current_task": "项目已初始化，等待第一个需求",
-  "done": ["脚手架生成，门禁全绿"],
-  "next": "跑 /req <需求原话> 落第一份需求文档，同时把 docs/functions/function-tree.md 填成真实功能清单",
-  "open_questions": [],
+  "current_task": "报告 PDF 预览批 T7 收官——trace+门禁全绿（L0-L5 exit 0）；live 验证 BLOCKED 挂账：techreq 契约 int32 vs live 小数限值（ADR-0029 停下问人，候选见 CHANGELOG T7 条）",
+  "done": [
+    "T1-T6 报告 PDF 预览批收官（HEAD 8444a0c）",
+    "T7 live 首航实修：rules 域直连（rulesBaseUrl 5214 分流三缝，修 catch-all HTML(200) 假绿）+ 生成区 regen 对齐 shared HEAD（extFields 退役/Int→必填 ext/字段退役）+ gen-shared.sh Json import 后处理（ce3474f/5eb0438）",
+    "trace 重灌 M03.F09.I03 28 锚；gate.py exit 0 全绿（L4.codegen.idempotent regen 幂等绿）",
+    "模拟器 live：login/两队列/预览入口 Maestro 走通（01/02 截图在案），页图渲染挡 techreq 解码（见 current_task）"
+  ],
+  "next": "用户人批契约候选（改 shared int32→decimal，calc.tsp:21 decimal 先例）→ 四生成仓 regen → 复跑 Maestro _work/pdf-preview-live/preview-live.yaml 收 03/04/05 截图 → push 等用户点头",
+  "open_questions": [
+    "techreq minValue/maxValue 契约 int32 vs live 386/1581 行小数限值——改 shared (a) / 改 rules (b,否) / 本仓绕生成面 (c,否)，待人批"
+  ],
   "dont": [
     "不要改 .harness/stack.json 让门变松",
     "不要给 skip 的测试挂功能 ID"
   ],
-  "last_gate_passed_at": null
+  "last_gate_passed_at": "2026-12-11T21:34:18+08:00"
 }
