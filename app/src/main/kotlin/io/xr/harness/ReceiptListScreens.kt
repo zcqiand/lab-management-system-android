@@ -36,6 +36,7 @@ import io.xr.harness.app.receiptsListSeam
 import io.xr.harness.core.ReceiptFilter
 import io.xr.harness.core.SessionStore
 import io.xr.harness.core.TokenHolder
+import io.xr.harness.core.dateOnly
 import io.xr.harness.core.flowStageLabel
 import io.xr.harness.core.isReceivingStage
 import io.xr.harness.ui.ReceiptsViewModel
@@ -258,6 +259,16 @@ private fun ReceiptsFilterRow(
   }
 }
 
+/** 行次行元信息（三队列共用，队列批量动作批 T1）：工程 · 委托单位 · 送样人，缺席字段以 — 兜底呈现。 */
+@Composable
+internal fun ReceiptRowMetaLine(r: SampleReceipt) {
+  Text(
+      text = "工程 ${r.projectName ?: "—"} · ${r.clientUnit ?: "—"} · 送样 ${r.inspector ?: "—"}",
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+  )
+}
+
 /**
  * 列表行：勾选 + 委托编号 + 阶段 · 时间（勾选区切多选，其余整行点击进详情）。 仅 receiving 行 checkbox 可选，其余环节置灰禁选 （enabled=false
  * 灰态，2026-12-11 用户裁）；阶段显中文。
@@ -283,10 +294,11 @@ private fun ReceiptsRow(
     Column {
       Text(text = r.commissionCode, style = MaterialTheme.typography.bodyLarge)
       Text(
-          text = "${flowStageLabel(status = r.flowStatus)} · ${r.createdAt}",
+          text = "${flowStageLabel(status = r.flowStatus)} · ${dateOnly(iso = r.createdAt)}",
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
+      ReceiptRowMetaLine(r = r)
     }
   }
 }

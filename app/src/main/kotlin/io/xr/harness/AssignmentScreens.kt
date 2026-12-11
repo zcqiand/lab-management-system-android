@@ -36,6 +36,7 @@ import io.xr.harness.app.receiptsListSeam
 import io.xr.harness.core.ReceiptFilter
 import io.xr.harness.core.SessionStore
 import io.xr.harness.core.TokenHolder
+import io.xr.harness.core.dateOnly
 import io.xr.harness.core.flowStageLabel
 import io.xr.harness.ui.AssignTaskViewModel
 import io.xr.harness.ui.ReceiptsViewModel
@@ -176,11 +177,13 @@ private fun ColumnScope.AssignItemsList(
           Text(text = r.commissionCode, style = MaterialTheme.typography.bodyLarge)
           Text(
               text =
-                  (r.assigneeName?.let { "$it · ${r.plannedTestDate ?: "日期未定"}" } ?: "未安排") +
-                      " · ${flowStageLabel(status = r.flowStatus)}",
+                  (r.assigneeName?.let {
+                    "$it · ${r.plannedTestDate?.let { d -> dateOnly(iso = d) } ?: "日期未定"}"
+                  } ?: "未安排") + " · ${flowStageLabel(status = r.flowStatus)}",
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
+          ReceiptRowMetaLine(r = r)
         }
       }
     }

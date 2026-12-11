@@ -33,6 +33,7 @@ import io.xr.harness.app.receiptsPhaseActSeam
 import io.xr.harness.core.ReceiptFilter
 import io.xr.harness.core.SessionStore
 import io.xr.harness.core.TokenHolder
+import io.xr.harness.core.dateOnly
 import io.xr.harness.core.flowStageLabel
 import io.xr.harness.ui.ReceiptsViewModel
 import io.xr.harness.ui.ReceivingFlowViewModel
@@ -207,10 +208,12 @@ private fun ReportPhaseRow(
             )
           }
       Text(
-          text = flowStageLabel(status = receipt.flowStatus),
+          text =
+              "${flowStageLabel(status = receipt.flowStatus)} · ${dateOnly(iso = receipt.createdAt)}",
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
+      ReceiptRowMetaLine(r = receipt)
     }
     // 预览首位（设计 D1）：审核/批准两队列同屏同形，入 PDF 全屏 overlay。
     TextButton(onClick = { onPreview(receipt) }) { Text(text = "预览") }
