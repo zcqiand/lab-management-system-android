@@ -34,14 +34,10 @@ import kotlinx.serialization.Contextual
  *
  * @param code 
  * @param name 
- * @param rawName 
- * @param canonicalName 
- * @param aliases 
  * @param sourceType 
  * @param sortOrder 
  * @param createdAt 
  * @param updatedAt 
- * @param methodText 
  * @param unit 
  */
 @Serializable
@@ -54,15 +50,6 @@ data class InspectionParameter (
     @SerialName(value = "name")
     val name: kotlin.String,
 
-    @SerialName(value = "rawName")
-    val rawName: kotlin.String,
-
-    @SerialName(value = "canonicalName")
-    val canonicalName: kotlin.String,
-
-    @SerialName(value = "aliases")
-    val aliases: kotlin.collections.List<kotlin.String>,
-
     @Contextual @SerialName(value = "sourceType")
     val sourceType: InspectionParameterSourceType,
 
@@ -74,9 +61,6 @@ data class InspectionParameter (
 
     @SerialName(value = "updatedAt")
     val updatedAt: kotlin.String,
-
-    @SerialName(value = "methodText")
-    val methodText: kotlin.String? = null,
 
     @SerialName(value = "unit")
     val unit: kotlin.String? = null

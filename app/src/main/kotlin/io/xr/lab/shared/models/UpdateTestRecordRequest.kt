@@ -34,7 +34,7 @@ import kotlinx.serialization.Contextual
  * @param sampleId 
  * @param parameterCode 
  * @param standardCode 
- * @param requirementCode 
+ * @param ext 
  * @param requirement 
  * @param result 
  * @param verdict 
@@ -52,8 +52,8 @@ data class UpdateTestRecordRequest (
     @SerialName(value = "standardCode")
     val standardCode: kotlin.String? = null,
 
-    @SerialName(value = "requirementCode")
-    val requirementCode: kotlin.String? = null,
+    @Contextual @SerialName(value = "ext")
+    val ext: kotlin.collections.Map<kotlin.String, kotlinx.serialization.json.JsonElement>? = null,
 
     @SerialName(value = "requirement")
     val requirement: kotlin.String? = null,

@@ -1,9 +1,9 @@
 package io.xr.harness.ui
 
 import io.xr.harness.core.AuthError
-import io.xr.lab.shared.models.ExtFieldDef
-import io.xr.lab.shared.models.ExtFieldDefSource
-import io.xr.lab.shared.models.InspectionReportName
+import io.xr.harness.core.ExtFieldDef
+import io.xr.harness.core.ExtFieldDefSource
+import io.xr.harness.core.ReportNameRow
 import io.xr.lab.shared.models.Sample
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,9 +13,12 @@ import kotlinx.coroutines.flow.asStateFlow
  * 样品扩展字段补录 VM（swift SampleExtViewModel 同构，M03.F01.I07，REQ-2026-008 T-1）： 报告名 extFields 中
  * source=receipt 的字段家族未接入（同款边界，不进门）； usable 缺 key 的子集 = 需补录表单；草稿以现有 ext 预填；保存 = 必填校验 → 合并（现有 key
  * 全保留，非空表单值覆盖）→ persist 打合并后全量 ext；失败呈错保草稿可重交。
+ *
+ * reportNamesLoad 缝类型=app 面 ReportNameRow（报告 PDF 预览 T7 live 首航实修）：生成契约 InspectionReportName
+ * 已退役 ext_fields（2026-12-01 用户裁定），缝由 Wire 层投影 ReportNameRow.extFields 恒空 → 补录门显式空态。
  */
 class SampleExtViewModel(
-    internal val reportNamesLoad: suspend (Int) -> List<InspectionReportName> = { _ ->
+    internal val reportNamesLoad: suspend (Int) -> List<ReportNameRow> = { _ ->
       throw AuthError.Unreachable(IllegalStateException("reportNamesLoad seam 未接线"))
     },
     internal val persist: suspend (String, Map<String, String>) -> Unit = { _, _ ->

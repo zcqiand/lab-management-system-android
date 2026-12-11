@@ -2,25 +2,29 @@ package io.xr.harness.app
 
 import io.xr.harness.core.ApiGlue
 import io.xr.harness.core.AuthError
+import io.xr.harness.core.ReportNameRow
 import io.xr.harness.core.SessionStore
 import io.xr.harness.core.TokenHolder
 import io.xr.lab.shared.api.ReportNamesApi
 import io.xr.lab.shared.api.SamplesApi
-import io.xr.lab.shared.models.InspectionReportName
 import io.xr.lab.shared.models.UpdateSampleExtRequest
 
 /** 报告名目录缝（swift APIGlue.reportNames 同位，M03.F01.I07）：页大小 200 镜像家族，Q1 裁定走 live 契约端点。 */
 fun sampleExtReportNamesSeam(
     store: SessionStore,
     tokens: TokenHolder,
-): suspend (Int) -> List<InspectionReportName> {
+): suspend (Int) -> List<ReportNameRow> {
   return { pageSize ->
     try {
       val resp =
           reportNamesApi(store, tokens)
               .reportNamesListReportNames(page = 1, pageSize = pageSize, keyword = null)
       requireOk(resp)
-      resp.body().items
+      // 生成契约 InspectionReportName 已退役 ext_fields（2026-12-01 用户裁定）→ extFields 恒空，
+      // 补录门显式空态（ReportNameRow KDoc / SampleExtViewModel KDoc 在案）。
+      resp.body().items.map { r ->
+        ReportNameRow(code = r.code, fullName = r.fullName, templatePath = r.templatePath)
+      }
     } catch (e: AuthError) {
       throw e
     } catch (e: Exception) {

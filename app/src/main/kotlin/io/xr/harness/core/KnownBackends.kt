@@ -64,3 +64,14 @@ object KnownBackends {
           prodBaseUrl = "https://lab-$key.xiangru.uk",
       )
 }
+
+/** rules 域 5214 端口（multi-repo-family.md §6 X18 扩展槽；detekt MagicNumber 命名常量）。 */
+private const val PORT_RULES = 5214
+
+/**
+ * rules 域基址（报告 PDF 预览 T7 live 首航实修）：rules 域直连改造（nextjs rules-dispatch.ts Task 3）后，
+ * report-names / technical-requirements / inspection parameters 三面不在整站后端（无同名 Next.js route，
+ * 整站基址打过去=HTML catch-all 200 假绿），android 照 print 基址设计 D6.2 同姿势固定映射，无 prefs 面。
+ */
+fun rulesBaseUrl(isProdBuild: Boolean): String =
+    if (isProdBuild) "https://lab-rules.xiangru.uk" else "http://10.0.2.2:$PORT_RULES"

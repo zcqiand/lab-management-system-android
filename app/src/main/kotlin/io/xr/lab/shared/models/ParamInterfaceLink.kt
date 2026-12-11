@@ -34,7 +34,7 @@ import kotlinx.serialization.Contextual
  * @param inspectionParameterCode 
  * @param paramInterfaceCode 
  * @param reportNameCode 
- * @param config 
+ * @param inspectionStandardCode 绑定的检测依据 code，可空=不限依据。
  */
 @Serializable
 
@@ -49,8 +49,9 @@ data class ParamInterfaceLink (
     @SerialName(value = "reportNameCode")
     val reportNameCode: kotlin.String? = null,
 
-    @Contextual @SerialName(value = "config")
-    val config: kotlin.collections.Map<kotlin.String, kotlinx.serialization.json.JsonElement>? = null
+    /* 绑定的检测依据 code，可空=不限依据。 */
+    @SerialName(value = "inspectionStandardCode")
+    val inspectionStandardCode: kotlin.String? = null
 
 ) {
 

@@ -71,9 +71,9 @@ internal fun ReportPdfPreviewScreen(
         receiptLoad = reportPdfReceiptSeam(store, tokens),
         samplesLoad = reportPreviewSamplesSeam(store, tokens),
         recordsLoad = reportPreviewRecordsSeam(store, tokens),
-        reportNamesLoad = reportPdfReportNamesSeam(store, tokens),
-        linksLoad = reportPdfLinksSeam(store, tokens),
-        seedLoad = reportPdfSeedSeam(store, tokens),
+        reportNamesLoad = reportPdfReportNamesSeam(store, tokens, isProdBuild),
+        linksLoad = reportPdfLinksSeam(store, tokens, isProdBuild),
+        seedLoad = reportPdfSeedSeam(store, tokens, isProdBuild),
         printApi = { printApi(store, tokens, isProdBuild) },
         manifestsLoad = { GridManifestStore.loadAll { context.assets.open("templates/$it") } },
     )

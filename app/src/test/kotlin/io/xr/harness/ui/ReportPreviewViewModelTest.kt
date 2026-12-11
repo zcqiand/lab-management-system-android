@@ -34,6 +34,7 @@ class ReportPreviewViewModelTest {
           requirement = ">=42.5",
           result = "48.2",
           verdict = verdict,
+          ext = emptyMap(),
           createdAt = "2026-09-29T09:00:00Z",
           updatedAt = "2026-09-29T09:00:00Z",
       )

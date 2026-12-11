@@ -35,7 +35,6 @@ import kotlinx.serialization.Contextual
 /**
  * 
  *
- * @param tenantId 
  * @param inspectionObjectCode 
  * @param inspectionParameterCode 
  * @param judgmentStandardCode 
@@ -65,9 +64,6 @@ import kotlinx.serialization.Contextual
 @Serializable
 
 data class TechnicalRequirement (
-
-    @SerialName(value = "tenantId")
-    val tenantId: kotlin.String,
 
     @SerialName(value = "inspectionObjectCode")
     val inspectionObjectCode: kotlin.String,

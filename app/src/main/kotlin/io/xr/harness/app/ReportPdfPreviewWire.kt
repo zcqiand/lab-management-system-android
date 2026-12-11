@@ -9,6 +9,7 @@ import io.xr.harness.core.SessionStore
 import io.xr.harness.core.TechReq
 import io.xr.harness.core.TemplateParameter
 import io.xr.harness.core.TokenHolder
+import io.xr.harness.core.rulesBaseUrl
 import io.xr.lab.shared.api.InspectionDictionaryApi
 import io.xr.lab.shared.api.ReportNamesApi
 import io.xr.lab.shared.api.TechnicalRequirementsApi
@@ -43,19 +44,21 @@ fun reportPdfReceiptSeam(
 fun reportPdfReportNamesSeam(
     store: SessionStore,
     tokens: TokenHolder,
+    isProdBuild: Boolean,
 ): suspend () -> List<ReportNameRow> {
   return {
     try {
       val resp =
-          pdfReportNamesApi(store, tokens)
+          pdfReportNamesApi(store, tokens, isProdBuild)
               .reportNamesListReportNames(page = 1, pageSize = 200, keyword = null)
       requireOk(resp)
       resp.body().items.map { r ->
+        // extFields 恒空：生成契约 InspectionReportName 已退役 ext_fields（2026-12-01 用户裁定），
+        // 补录门显式空态（ReportNameRow KDoc 在案）。
         ReportNameRow(
             code = r.code,
             fullName = r.fullName,
             templatePath = r.templatePath,
-            extFields = r.extFields ?: emptyList(),
         )
       }
     } catch (e: AuthError) {
@@ -70,10 +73,11 @@ fun reportPdfReportNamesSeam(
 fun reportPdfLinksSeam(
     store: SessionStore,
     tokens: TokenHolder,
+    isProdBuild: Boolean,
 ): suspend () -> List<RnParamLink> {
   return {
     try {
-      val resp = pdfReportNamesApi(store, tokens).reportNamesListReportNameParameterLinks()
+      val resp = pdfReportNamesApi(store, tokens, isProdBuild).reportNamesListReportNameParameterLinks()
       requireOk(resp)
       resp.body().items.map { l ->
         RnParamLink(
@@ -96,14 +100,15 @@ fun reportPdfLinksSeam(
 fun reportPdfSeedSeam(
     store: SessionStore,
     tokens: TokenHolder,
+    isProdBuild: Boolean,
 ): suspend () -> Pair<List<TemplateParameter>, List<TechReq>> {
   return {
     try {
       val respParams =
-          pdfDictionaryApi(store, tokens)
+          pdfDictionaryApi(store, tokens, isProdBuild)
               .inspectionDictionaryListParameters(page = 1, pageSize = 200, keyword = null)
       requireOk(respParams)
-      val respReqs = pdfTechReqsApi(store, tokens).technicalRequirementsListTechnicalRequirements()
+      val respReqs = pdfTechReqsApi(store, tokens, isProdBuild).technicalRequirementsListTechnicalRequirements()
       requireOk(respReqs)
       val parameters = respParams.body().items.map { TemplateParameter(it.code, it.name) }
       val techReqs = respReqs.body().map(::toTechReq)
@@ -141,13 +146,15 @@ private fun pdfReceiptsApi(
   )
 }
 
+// rules 域三 client（report-names / 参数字典 / 技术要求）：基址走 rulesBaseUrl(isProdBuild)——rules 域直连
+// 改造后这三面不在整站后端（react 侧 legacy-client resolveRequestUrl 同面分流），android 固定映射无 prefs 面。
 private fun pdfReportNamesApi(
     store: SessionStore,
     tokens: TokenHolder,
+    isProdBuild: Boolean,
 ): ReportNamesApi {
-  val baseUrl = store.baseUrl ?: throw AuthError.ClientNotConfigured()
   return ReportNamesApi(
-      baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
+      baseUrl = rulesBaseUrl(isProdBuild),
       httpClientEngine = ApiGlue.httpClientEngine(),
       httpClientConfig = ApiGlue.bearerClientConfig(tokens),
   )
@@ -156,10 +163,10 @@ private fun pdfReportNamesApi(
 private fun pdfDictionaryApi(
     store: SessionStore,
     tokens: TokenHolder,
+    isProdBuild: Boolean,
 ): InspectionDictionaryApi {
-  val baseUrl = store.baseUrl ?: throw AuthError.ClientNotConfigured()
   return InspectionDictionaryApi(
-      baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
+      baseUrl = rulesBaseUrl(isProdBuild),
       httpClientEngine = ApiGlue.httpClientEngine(),
       httpClientConfig = ApiGlue.bearerClientConfig(tokens),
   )
@@ -168,10 +175,10 @@ private fun pdfDictionaryApi(
 private fun pdfTechReqsApi(
     store: SessionStore,
     tokens: TokenHolder,
+    isProdBuild: Boolean,
 ): TechnicalRequirementsApi {
-  val baseUrl = store.baseUrl ?: throw AuthError.ClientNotConfigured()
   return TechnicalRequirementsApi(
-      baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
+      baseUrl = rulesBaseUrl(isProdBuild),
       httpClientEngine = ApiGlue.httpClientEngine(),
       httpClientConfig = ApiGlue.bearerClientConfig(tokens),
   )

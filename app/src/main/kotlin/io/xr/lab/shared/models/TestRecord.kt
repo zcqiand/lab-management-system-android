@@ -35,12 +35,12 @@ import kotlinx.serialization.Contextual
  * @param tenantId 
  * @param sampleId 
  * @param parameterCode 
+ * @param ext 动态表单采集数据（key-value 原值 + 计算产物快照），缺省 {}。
  * @param requirement 
  * @param result 
  * @param createdAt 
  * @param updatedAt 
  * @param standardCode 
- * @param requirementCode 
  * @param verdict 
  */
 @Serializable
@@ -59,6 +59,10 @@ data class TestRecord (
     @SerialName(value = "parameterCode")
     val parameterCode: kotlin.String,
 
+    /* 动态表单采集数据（key-value 原值 + 计算产物快照），缺省 {}。 */
+    @Contextual @SerialName(value = "ext")
+    val ext: kotlin.collections.Map<kotlin.String, kotlinx.serialization.json.JsonElement>,
+
     @SerialName(value = "requirement")
     val requirement: kotlin.String,
 
@@ -73,9 +77,6 @@ data class TestRecord (
 
     @SerialName(value = "standardCode")
     val standardCode: kotlin.String? = null,
-
-    @SerialName(value = "requirementCode")
-    val requirementCode: kotlin.String? = null,
 
     @SerialName(value = "verdict")
     val verdict: kotlin.String? = null

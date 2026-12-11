@@ -1,10 +1,10 @@
 package io.xr.harness.ui
 
 import io.xr.harness.Fn
-import io.xr.lab.shared.models.ExtFieldDef
-import io.xr.lab.shared.models.ExtFieldDefSource
-import io.xr.lab.shared.models.ExtFieldDefType
-import io.xr.lab.shared.models.InspectionReportName
+import io.xr.harness.core.ExtFieldDef
+import io.xr.harness.core.ExtFieldDefSource
+import io.xr.harness.core.ExtFieldDefType
+import io.xr.harness.core.ReportNameRow
 import io.xr.lab.shared.models.Sample
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -38,14 +38,14 @@ class SampleExtViewModelTest {
           updatedAt = "2026-09-29T09:00:00Z",
       )
 
-  private fun nameOf(code: String, extFields: List<ExtFieldDef>): InspectionReportName =
-      InspectionReportName(
+  // 缝类型=app 面 ReportNameRow（T7 live 实修后）：Wire 层已把生成契约 InspectionReportName 投影成
+  // ReportNameRow（extFields 恒空），单测直接在缝面造行。
+  private fun nameOf(code: String, extFields: List<ExtFieldDef>): ReportNameRow =
+      ReportNameRow(
           code = code,
-          name = if (code == "110") "防水" else "混凝土抗压",
+          fullName = if (code == "110") "防水" else "混凝土抗压",
+          templatePath = null,
           extFields = extFields,
-          sortOrder = 1,
-          createdAt = "2026-09-29T09:00:00Z",
-          updatedAt = "2026-09-29T09:00:00Z",
       )
 
   private fun vmOf(

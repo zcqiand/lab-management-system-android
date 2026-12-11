@@ -26,6 +26,7 @@ package io.xr.lab.shared.models
 import io.xr.lab.shared.models.FlowHistoryEntry
 import io.xr.lab.shared.models.FlowStatus
 import io.xr.lab.shared.models.ReceiptResult
+import io.xr.lab.shared.models.RetestMode
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
@@ -66,6 +67,7 @@ import kotlinx.serialization.Contextual
  * @param testStartDate 
  * @param testEndDate 
  * @param originalRecordNo 
+ * @param retestMode 
  * @param remark 
  * @param judgmentBasis 
  * @param testingBasis 
@@ -179,6 +181,9 @@ data class SampleReceipt (
 
     @SerialName(value = "originalRecordNo")
     val originalRecordNo: kotlin.String? = null,
+
+    @Contextual @SerialName(value = "retestMode")
+    val retestMode: RetestMode? = null,
 
     @SerialName(value = "remark")
     val remark: kotlin.String? = null,

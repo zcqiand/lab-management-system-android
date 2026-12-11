@@ -51,8 +51,6 @@ import kotlinx.serialization.Contextual
  * @param supplyUnit 
  * @param arrivalDate 
  * @param samplingDate 
- * @param curingCondition 
- * @param age 
  * @param remark 
  */
 @Serializable
@@ -118,12 +116,6 @@ data class Sample (
 
     @SerialName(value = "samplingDate")
     val samplingDate: kotlin.String? = null,
-
-    @SerialName(value = "curingCondition")
-    val curingCondition: kotlin.String? = null,
-
-    @SerialName(value = "age")
-    val age: kotlin.String? = null,
 
     @SerialName(value = "remark")
     val remark: kotlin.String? = null

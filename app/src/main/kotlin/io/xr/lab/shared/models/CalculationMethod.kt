@@ -35,12 +35,10 @@ import kotlinx.serialization.Contextual
  * @param inspectionObjectCode 
  * @param inspectionParameterCode 
  * @param algorithmType 
- * @param specimenCount 
  * @param sortOrder 
  * @param createdAt 
  * @param updatedAt 
  * @param testingStandardCode 
- * @param reportNameCode 
  * @param formula 
  * @param conditions 
  * @param roundingRule 
@@ -59,9 +57,6 @@ data class CalculationMethod (
     @Contextual @SerialName(value = "algorithmType")
     val algorithmType: CalculationAlgorithmType,
 
-    @SerialName(value = "specimenCount")
-    val specimenCount: kotlin.Int,
-
     @SerialName(value = "sortOrder")
     val sortOrder: kotlin.Int,
 
@@ -73,9 +68,6 @@ data class CalculationMethod (
 
     @SerialName(value = "testingStandardCode")
     val testingStandardCode: kotlin.String? = null,
-
-    @SerialName(value = "reportNameCode")
-    val reportNameCode: kotlin.String? = null,
 
     @SerialName(value = "formula")
     val formula: kotlin.String? = null,

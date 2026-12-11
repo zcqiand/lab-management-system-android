@@ -31,22 +31,19 @@ import kotlinx.serialization.Serializable
 /**
  * 
  *
- * Values: text,number,date,select
+ * Values: none,double,original
  */
 @Serializable
-enum class ExtFieldDefType(val value: kotlin.String) {
+enum class RetestMode(val value: kotlin.String) {
 
-    @SerialName(value = "text")
-    text("text"),
+    @SerialName(value = "none")
+    none("none"),
 
-    @SerialName(value = "number")
-    number("number"),
+    @SerialName(value = "double")
+    double("double"),
 
-    @SerialName(value = "date")
-    date("date"),
-
-    @SerialName(value = "select")
-    select("select");
+    @SerialName(value = "original")
+    original("original");
 
     /**
      * Override [toString()] to avoid using the enum variable name as the value, and instead use
@@ -61,12 +58,12 @@ enum class ExtFieldDefType(val value: kotlin.String) {
         /**
          * Converts the provided [data] to a [String] on success, null otherwise.
          */
-        fun encode(data: kotlin.Any?): kotlin.String? = if (data is ExtFieldDefType) "$data" else null
+        fun encode(data: kotlin.Any?): kotlin.String? = if (data is RetestMode) "$data" else null
 
         /**
-         * Returns a valid [ExtFieldDefType] for [data], null otherwise.
+         * Returns a valid [RetestMode] for [data], null otherwise.
          */
-        fun decode(data: kotlin.Any?): ExtFieldDefType? = data?.let {
+        fun decode(data: kotlin.Any?): RetestMode? = data?.let {
           val normalizedData = "$it".lowercase()
           entries.firstOrNull { value ->
             it == value || normalizedData == "$value".lowercase()

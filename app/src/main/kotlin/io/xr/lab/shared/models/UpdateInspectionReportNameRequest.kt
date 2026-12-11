@@ -23,7 +23,6 @@
 
 package io.xr.lab.shared.models
 
-import io.xr.lab.shared.models.ExtFieldDef
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
@@ -36,7 +35,6 @@ import kotlinx.serialization.Contextual
  * @param fullName 
  * @param templatePath 
  * @param summaryName 
- * @param extFields 
  * @param description 
  * @param sortOrder 
  */
@@ -55,9 +53,6 @@ data class UpdateInspectionReportNameRequest (
 
     @SerialName(value = "summaryName")
     val summaryName: kotlin.String? = null,
-
-    @SerialName(value = "extFields")
-    val extFields: kotlin.collections.List<ExtFieldDef>? = null,
 
     @SerialName(value = "description")
     val description: kotlin.String? = null,

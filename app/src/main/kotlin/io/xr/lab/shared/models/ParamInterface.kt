@@ -32,14 +32,12 @@ import kotlinx.serialization.Contextual
  * 
  *
  * @param code 
- * @param componentPath 
- * @param sortOrder 
+ * @param version 表单结构版本，结构迭代升级用，服务端管理，缺省 1。
  * @param createdAt 
  * @param updatedAt 
  * @param name 
  * @param description 
- * @param isOfficial 
- * @param config 
+ * @param config 表单结构定义（Schema）：{ title?, fields[], computed?, params? }。
  */
 @Serializable
 
@@ -48,11 +46,9 @@ data class ParamInterface (
     @SerialName(value = "code")
     val code: kotlin.String,
 
-    @SerialName(value = "componentPath")
-    val componentPath: kotlin.String,
-
-    @SerialName(value = "sortOrder")
-    val sortOrder: kotlin.Int,
+    /* 表单结构版本，结构迭代升级用，服务端管理，缺省 1。 */
+    @SerialName(value = "version")
+    val version: kotlin.Int,
 
     @SerialName(value = "createdAt")
     val createdAt: kotlin.String,
@@ -66,9 +62,7 @@ data class ParamInterface (
     @SerialName(value = "description")
     val description: kotlin.String? = null,
 
-    @SerialName(value = "isOfficial")
-    val isOfficial: kotlin.Boolean? = null,
-
+    /* 表单结构定义（Schema）：{ title?, fields[], computed?, params? }。 */
     @Contextual @SerialName(value = "config")
     val config: kotlin.collections.Map<kotlin.String, kotlinx.serialization.json.JsonElement>? = null
 

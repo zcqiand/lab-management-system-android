@@ -32,11 +32,9 @@ import kotlinx.serialization.Contextual
  * 
  *
  * @param code 
- * @param componentPath 
  * @param name 
  * @param description 
- * @param isOfficial 
- * @param sortOrder 
+ * @param version 
  * @param config 
  */
 @Serializable
@@ -46,20 +44,14 @@ data class CreateParamInterfaceRequest (
     @SerialName(value = "code")
     val code: kotlin.String,
 
-    @SerialName(value = "componentPath")
-    val componentPath: kotlin.String,
-
     @SerialName(value = "name")
     val name: kotlin.String? = null,
 
     @SerialName(value = "description")
     val description: kotlin.String? = null,
 
-    @SerialName(value = "isOfficial")
-    val isOfficial: kotlin.Boolean? = null,
-
-    @SerialName(value = "sortOrder")
-    val sortOrder: kotlin.Int? = null,
+    @SerialName(value = "version")
+    val version: kotlin.Int? = null,
 
     @Contextual @SerialName(value = "config")
     val config: kotlin.collections.Map<kotlin.String, kotlinx.serialization.json.JsonElement>? = null

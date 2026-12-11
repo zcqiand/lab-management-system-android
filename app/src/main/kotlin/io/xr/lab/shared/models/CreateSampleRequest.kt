@@ -46,8 +46,6 @@ import kotlinx.serialization.Contextual
  * @param supplyUnit 
  * @param arrivalDate 
  * @param samplingDate 
- * @param curingCondition 
- * @param age 
  * @param ext 
  * @param remark 
  */
@@ -99,12 +97,6 @@ data class CreateSampleRequest (
 
     @SerialName(value = "samplingDate")
     val samplingDate: kotlin.String? = null,
-
-    @SerialName(value = "curingCondition")
-    val curingCondition: kotlin.String? = null,
-
-    @SerialName(value = "age")
-    val age: kotlin.String? = null,
 
     @SerialName(value = "ext")
     val ext: kotlin.collections.Map<kotlin.String, kotlin.String>? = null,

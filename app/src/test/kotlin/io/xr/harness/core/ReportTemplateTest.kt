@@ -60,6 +60,7 @@ class ReportTemplateTest {
           parameterCode = "IP-0055",
           requirement = "",
           result = """{"loads":[100,120,110],"strengths":[35.2,36.8,34.1],"representative":35.2}""",
+          ext = emptyMap(),
           createdAt = "",
           updatedAt = "",
       )

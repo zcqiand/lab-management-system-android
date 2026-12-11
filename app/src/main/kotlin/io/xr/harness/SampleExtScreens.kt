@@ -22,8 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.xr.harness.ui.SampleExtViewModel
-import io.xr.lab.shared.models.ExtFieldDef
-import io.xr.lab.shared.models.ExtFieldDefType
+import io.xr.harness.core.ExtFieldDef
+import io.xr.harness.core.ExtFieldDefType
 import kotlinx.coroutines.launch
 
 /**

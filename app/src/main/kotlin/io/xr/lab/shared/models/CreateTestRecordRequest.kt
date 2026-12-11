@@ -36,7 +36,7 @@ import kotlinx.serialization.Contextual
  * @param requirement 
  * @param result 
  * @param standardCode 
- * @param requirementCode 
+ * @param ext 
  * @param verdict 
  */
 @Serializable
@@ -58,8 +58,8 @@ data class CreateTestRecordRequest (
     @SerialName(value = "standardCode")
     val standardCode: kotlin.String? = null,
 
-    @SerialName(value = "requirementCode")
-    val requirementCode: kotlin.String? = null,
+    @Contextual @SerialName(value = "ext")
+    val ext: kotlin.collections.Map<kotlin.String, kotlinx.serialization.json.JsonElement>? = null,
 
     @SerialName(value = "verdict")
     val verdict: kotlin.String? = null

@@ -88,7 +88,8 @@ for path in sys.stdin.buffer.read().split(b"\0"):
         text = text.replace(
             "import io.ktor.client.plugins.contentnegotiation.ContentNegotiation",
             "import io.ktor.client.plugins.contentnegotiation.ContentNegotiation\n"
-            "import io.ktor.serialization.kotlinx.json.json",
+            "import io.ktor.serialization.kotlinx.json.json\n"
+            "import kotlinx.serialization.json.Json",
         )
     if text != orig:
         with open(p, "w", encoding="utf-8", newline="") as f:

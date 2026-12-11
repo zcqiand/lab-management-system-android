@@ -1,6 +1,5 @@
 package io.xr.harness.core
 
-import io.xr.lab.shared.models.ExtFieldDef
 import io.xr.lab.shared.models.Sample
 import io.xr.lab.shared.models.SampleReceipt
 import io.xr.lab.shared.models.TestRecord
@@ -536,8 +535,6 @@ object ReportTemplate {
       "supplyUnit" -> s.supplyUnit ?: ""
       "arrivalDate" -> s.arrivalDate ?: ""
       "samplingDate" -> s.samplingDate ?: ""
-      "curingCondition" -> s.curingCondition ?: ""
-      "age" -> s.age ?: ""
       "remark" -> s.remark ?: ""
       else -> ""
     }

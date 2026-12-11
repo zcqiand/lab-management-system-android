@@ -11,8 +11,8 @@ import io.xr.harness.core.ReportTemplate
 import io.xr.harness.core.ReportTemplateSeed
 import io.xr.harness.core.RnParamLink
 import io.xr.harness.core.TemplateParameter
-import io.xr.lab.shared.models.ExtFieldDef
-import io.xr.lab.shared.models.ExtFieldDefType
+import io.xr.harness.core.ExtFieldDef
+import io.xr.harness.core.ExtFieldDefType
 import io.xr.lab.shared.models.FlowStatus
 import io.xr.lab.shared.models.Sample
 import io.xr.lab.shared.models.SampleReceipt
