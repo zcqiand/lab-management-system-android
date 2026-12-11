@@ -6,6 +6,7 @@
 
 ## [Unreleased]
 
+- manifest 来源注记（终审补记）：app/src/main/assets/templates/ 29 份 .inject.json 单源=lab-management-system-react 仓 `src/data/templates/`，拷贝时点=本批 T1（拷贝对齐时点 react HEAD=ae14e96，2026-12-11，byte-exact 校验）；react 侧 manifest 变更须同批重拷+同步 GridManifests.kt basename 注册表（CHANGELOG 同步清单已覆盖）
 - **报告 PDF 预览批 T7 收官（2026-12-11，SDD 批次）——trace+门禁全绿，live 验证
   全通过（`_work/pdf-preview-live/` 01-05 截图在案）**：
   - **T7 live 首航实修两缺陷+生成链一缺陷**（commit `ce3474f`+`5eb0438`，TDD 红先修）：

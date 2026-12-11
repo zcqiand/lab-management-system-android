@@ -10,3 +10,9 @@ local.properties
 
 # 可再生件（正式区/临时区纪律：过程件进 _work/，_work 整体不入库；2026-10-24 人裁）
 _work/
+
+# 2026-12-11 终审修复波：本批残留补孔（git 规则不支持行尾 # 注释，标记独立成行）
+node_modules/
+maestro/
+handoff.json
+.state/tree-change.applied.json
