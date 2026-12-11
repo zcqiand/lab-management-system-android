@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -260,8 +259,8 @@ private fun ReceiptsFilterRow(
 }
 
 /**
- * 列表行：勾选 + 委托编号 + 阶段 · 时间（勾选区切多选，其余整行点击进详情）。 仅 receiving 行有 checkbox（react rowActions
- * 正典同位）；其余环节灰字「已提交」占位同槽，阶段显中文。
+ * 列表行：勾选 + 委托编号 + 阶段 · 时间（勾选区切多选，其余整行点击进详情）。 仅 receiving 行 checkbox 可选，其余环节置灰禁选 （enabled=false
+ * 灰态，2026-12-11 用户裁）；阶段显中文。
  */
 @Composable
 private fun ReceiptsRow(
@@ -275,17 +274,12 @@ private fun ReceiptsRow(
       modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable { onOpen(r.id) },
       verticalAlignment = Alignment.CenterVertically,
   ) {
-    if (selectable) {
-      Checkbox(checked = checked, onCheckedChange = { onToggle() })
-    } else {
-      // 非 receiving 环节：checkbox 退役换灰字占位（react「已提交」灰字同位），槽宽钉 checkbox 档对齐
-      Text(
-          text = "已提交",
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.width(CHECKBOX_SLOT_DP),
-      )
-    }
+    // 非 receiving 环节：checkbox 置灰禁选（enabled=false 自带 disabled 灰态，2026-12-11 用户裁）
+    Checkbox(
+        checked = checked,
+        onCheckedChange = { if (selectable) onToggle() },
+        enabled = selectable,
+    )
     Column {
       Text(text = r.commissionCode, style = MaterialTheme.typography.bodyLarge)
       Text(
@@ -296,6 +290,3 @@ private fun ReceiptsRow(
     }
   }
 }
-
-/** checkbox 槽位钉宽（checkbox 本体触达区约 40dp；detekt MagicNumber 收口）。 */
-private val CHECKBOX_SLOT_DP = 40.dp
