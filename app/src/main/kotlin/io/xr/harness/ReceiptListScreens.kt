@@ -98,7 +98,14 @@ internal fun ReceiptsListScreen(
       Text(text = it, color = MaterialTheme.colorScheme.error)
     }
     Spacer(modifier = Modifier.height(8.dp))
-    ReceiptsActSection(flowVm = flowVm, listVm = vm, selected = selected)
+    // 队列批量动作批 T2：按钮组参数化；接样保持原行为，仅「提交所选」→「提交」改名（busy「提交中…」不动）
+    ReceiptsActSection(
+        flowVm = flowVm,
+        listVm = vm,
+        selected = selected,
+        actions =
+            listOf(BatchAction(action = FlowAction.submit, label = "提交", needsReason = false)),
+    )
     ReceiptsItemsList(items = items, selected = selected, onOpen = onOpen)
     ReceiptsLoadMoreButton(
         hasMore = hasMore,
@@ -108,49 +115,75 @@ internal fun ReceiptsListScreen(
   }
 }
 
-/** act 提交段（多选态在父级，回填走 listVm.apply）：逐单业务失败拼接红字，不 throw 不吞。分配队列复用（M03.F02.I05 换 act 缝即用）。 */
+/**
+ * act 批量段（多选态在父级，回填走 listVm.apply；队列批量动作批 T2 按钮组参数化）：逐动作按钮渲染，needsReason 先弹原因 dialog 再 perform 一次全量
+ * id，逐单业务失败拼接红字，不 throw 不吞。分配队列复用（M03.F02.I05 换 act 缝即用）。 按钮描述与原因弹窗=BatchAction.kt 同批分件。
+ */
 @Composable
 internal fun ReceiptsActSection(
     flowVm: ReceivingFlowViewModel,
     listVm: ReceiptsViewModel,
     selected: SnapshotStateList<String>,
+    actions: List<BatchAction>,
 ) {
   val scope = rememberCoroutineScope()
   var busy by remember { mutableStateOf(false) }
   var error by remember { mutableStateOf<String?>(null) }
+  // needsReason 按钮挂起的动作；dialog 确认/关闭即清（spec 风险注记）
+  var reasonAction by remember { mutableStateOf<BatchAction?>(null) }
+
+  val runAct: (FlowAction, String?, () -> Unit) -> Unit = { action, reason, onDone ->
+    scope.launch {
+      busy = true
+      val result = runCatching { flowVm.perform(action, selected.toList(), reason) }
+      busy = false
+      onDone()
+      result
+          .onSuccess { results ->
+            listVm.apply(results)
+            selected.clear()
+            error =
+                results
+                    .filterNot { it.ok }
+                    .joinToString("；") { "${it.id}：${it.message ?: "操作失败"}" }
+                    .ifEmpty { null }
+          }
+          .onFailure { f -> error = f.message ?: "操作失败" }
+    }
+  }
 
   ReceiptsActBar(
       error = error,
       selectedCount = selected.size,
       busy = busy,
-      onSubmit = {
-        scope.launch {
-          busy = true
-          val result = runCatching { flowVm.perform(FlowAction.submit, selected.toList()) }
-          busy = false
-          result
-              .onSuccess { results ->
-                listVm.apply(results)
-                selected.clear()
-                error =
-                    results
-                        .filterNot { it.ok }
-                        .joinToString("；") { "${it.id}：${it.message ?: "操作失败"}" }
-                        .ifEmpty { null }
-              }
-              .onFailure { f -> error = f.message ?: "提交失败" }
+      actions = actions,
+      onAct = { act ->
+        if (act.needsReason) {
+          reasonAction = act
+        } else {
+          runAct(act.action, null) {}
         }
       },
   )
+  reasonAction?.let { act ->
+    BatchActReasonDialog(
+        act = act,
+        selectedCount = selected.size,
+        busy = busy,
+        onConfirm = { reason -> runAct(act.action, reason) { reasonAction = null } },
+        onDismiss = { reasonAction = null },
+    )
+  }
 }
 
-/** act 操作行（swift 提交所选同位）：错误红字，空选/忙时禁点。 */
+/** act 操作行（队列批量动作批 T2 参数化）：错误红字，逐动作按钮，空选/忙时禁点。 */
 @Composable
 private fun ReceiptsActBar(
     error: String?,
     selectedCount: Int,
     busy: Boolean,
-    onSubmit: () -> Unit,
+    actions: List<BatchAction>,
+    onAct: (BatchAction) -> Unit,
 ) {
   error?.let {
     Text(text = it, color = MaterialTheme.colorScheme.error)
@@ -162,8 +195,10 @@ private fun ReceiptsActBar(
         style = MaterialTheme.typography.bodyMedium,
         modifier = Modifier.weight(1f),
     )
-    Button(onClick = onSubmit, enabled = !busy && selectedCount > 0) {
-      Text(text = if (busy) "提交中…" else "提交所选")
+    actions.forEach { act ->
+      Button(onClick = { onAct(act) }, enabled = !busy && selectedCount > 0) {
+        Text(text = if (busy) "${act.label}中…" else act.label)
+      }
     }
   }
 }

@@ -41,13 +41,15 @@ import io.xr.harness.core.flowStageLabel
 import io.xr.harness.ui.AssignTaskViewModel
 import io.xr.harness.ui.ReceiptsViewModel
 import io.xr.harness.ui.ReceivingFlowViewModel
+import io.xr.lab.shared.models.FlowAction
 import io.xr.lab.shared.models.FlowStatus
 import io.xr.lab.shared.models.SampleReceipt
 import kotlinx.coroutines.launch
 
 /**
  * 任务分配屏全家（swift TaskAssignment 队列/安排 sheet 同构，M03.F02.I01/I02/I05）：队列钉 task_assignment 环节
- * （I01），行勾选 + 提交所选走分配阶段 act 统一端点（I05，ReceivingFlowViewModel 换缝复用），行进安排表单（I02， 手填姓名+日期）。
+ * （I01），行勾选 + 批量动作（提交/退回，退回带理由一次套用全量选区，队列批量动作批 T2）走分配阶段 act 统一端点（I05， ReceivingFlowViewModel
+ * 换缝复用），行进安排表单（I02， 手填姓名+日期）。
  */
 @Composable
 internal fun AssignQueueScreen(onBack: () -> Unit, store: SessionStore, tokens: TokenHolder) {
@@ -104,7 +106,8 @@ internal fun AssignQueueScreen(onBack: () -> Unit, store: SessionStore, tokens: 
       Text(text = it, color = MaterialTheme.colorScheme.error)
     }
     Spacer(modifier = Modifier.height(8.dp))
-    ReceiptsActSection(flowVm = flowVm, listVm = vm, selected = selected)
+    // 队列批量动作批 T2：分配队列双按钮组（提交/退回带理由）抽 AssignQueueActSection，屏体行数守 detekt LongMethod 线
+    AssignQueueActSection(flowVm = flowVm, listVm = vm, selected = selected)
     AssignItemsList(items = items, selected = selected, onOpen = { assignFor = it })
     ReceiptsLoadMoreButton(
         hasMore = hasMore,
@@ -112,6 +115,28 @@ internal fun AssignQueueScreen(onBack: () -> Unit, store: SessionStore, tokens: 
         onLoadMore = { scope.launch { vm.loadNextPage() } },
     )
   }
+}
+
+/**
+ * 分配队列 act 段（队列批量动作批 T2）：双按钮组——提交 + 退回（退回带理由，确认一次套用全量选区）。 本缝 act=receiptsAssignActSeam
+ * （分配环节，非报告环节缝），批按钮组抽本层防屏体函数超 detekt LongMethod 线。
+ */
+@Composable
+private fun AssignQueueActSection(
+    flowVm: ReceivingFlowViewModel,
+    listVm: ReceiptsViewModel,
+    selected: SnapshotStateList<String>,
+) {
+  ReceiptsActSection(
+      flowVm = flowVm,
+      listVm = listVm,
+      selected = selected,
+      actions =
+          listOf(
+              BatchAction(action = FlowAction.submit, label = "提交", needsReason = false),
+              BatchAction(action = FlowAction.`return`, label = "退回", needsReason = true),
+          ),
+  )
 }
 
 /** 队列头行：返回 / 标题。 */
