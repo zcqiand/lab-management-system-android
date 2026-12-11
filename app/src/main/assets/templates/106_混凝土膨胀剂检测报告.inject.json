@@ -1,0 +1,413 @@
+{
+  "mode": "grid",
+  "reportNameCode": "RN-106-2",
+  "comment": "RN-106-2 grid manifest（生成器产出）.",
+  "cells": [
+    {
+      "table": 0,
+      "row": 0,
+      "col": 3,
+      "tag": "h_ypbh",
+      "source": "sample.sampleCode"
+    },
+    {
+      "table": 0,
+      "row": 0,
+      "col": 5,
+      "tag": "h_ypmc",
+      "source": "sample.sampleName"
+    },
+    {
+      "table": 0,
+      "row": 0,
+      "col": 7,
+      "tag": "h_jcbl",
+      "source": "common.jcbl"
+    },
+    {
+      "table": 0,
+      "row": 1,
+      "col": 3,
+      "tag": "h_ypzl",
+      "source": "sample.sampleName"
+    },
+    {
+      "table": 0,
+      "row": 1,
+      "col": 5,
+      "tag": "h_ypsl",
+      "source": "sample.sampleQuantity"
+    },
+    {
+      "table": 0,
+      "row": 1,
+      "col": 7,
+      "tag": "h_ypms",
+      "source": "common.ypms"
+    },
+    {
+      "table": 0,
+      "row": 2,
+      "col": 3,
+      "tag": "h_ccrq",
+      "source": "sample.arrivalDate"
+    },
+    {
+      "table": 0,
+      "row": 2,
+      "col": 5,
+      "tag": "h_ccbh",
+      "source": "sample.batchNumber"
+    },
+    {
+      "table": 0,
+      "row": 2,
+      "col": 7,
+      "tag": "h_yply",
+      "source": "common.yply"
+    },
+    {
+      "table": 0,
+      "row": 3,
+      "col": 3,
+      "tag": "h_sccj",
+      "source": "common.sccj"
+    },
+    {
+      "table": 0,
+      "row": 4,
+      "col": 3,
+      "tag": "h_sylr",
+      "source": "common.sylr"
+    },
+    {
+      "table": 0,
+      "row": 4,
+      "col": 5,
+      "tag": "h_jcrq",
+      "source": "common.qfrq"
+    },
+    {
+      "table": 0,
+      "row": 4,
+      "col": 7,
+      "tag": "h_jchj",
+      "source": "common.jchj"
+    },
+    {
+      "table": 0,
+      "row": 5,
+      "col": 3,
+      "tag": "h_jcdz",
+      "source": "common.jcdz"
+    },
+    {
+      "table": 0,
+      "row": 6,
+      "col": 3,
+      "tag": "h_zysb",
+      "source": "common.zysb"
+    },
+    {
+      "table": 0,
+      "row": 7,
+      "col": 3,
+      "tag": "h_pdyj",
+      "source": "common.jcyj"
+    },
+    {
+      "table": 0,
+      "row": 9,
+      "col": 4,
+      "tag": "p1_jcyj",
+      "source": "param:IP-0220:jcyj"
+    },
+    {
+      "table": 0,
+      "row": 10,
+      "col": 4,
+      "tag": "p2_jcyj",
+      "source": "param:IP-0217:jcyj"
+    },
+    {
+      "table": 0,
+      "row": 11,
+      "col": 4,
+      "tag": "p3_jcyj",
+      "source": "param:IP-0001:jcyj"
+    },
+    {
+      "table": 0,
+      "row": 12,
+      "col": 4,
+      "tag": "p4_jcyj",
+      "source": "param:IP-0001:jcyj"
+    },
+    {
+      "table": 0,
+      "row": 13,
+      "col": 4,
+      "tag": "p5_jcyj",
+      "source": "param:IP-0055:jcyj"
+    },
+    {
+      "table": 0,
+      "row": 14,
+      "col": 4,
+      "tag": "p6_jcyj",
+      "source": "param:IP-0055:jcyj"
+    },
+    {
+      "table": 0,
+      "row": 15,
+      "col": 4,
+      "tag": "p7_jcyj",
+      "source": "static:"
+    },
+    {
+      "table": 0,
+      "row": 16,
+      "col": 4,
+      "tag": "p8_jcyj",
+      "source": "static:"
+    },
+    {
+      "table": 0,
+      "row": 17,
+      "col": 4,
+      "tag": "p9_jcyj",
+      "source": "static:"
+    },
+    {
+      "table": 0,
+      "row": 18,
+      "col": 4,
+      "tag": "p10_jcyj",
+      "source": "param:IP-0007:jcyj"
+    },
+    {
+      "table": 0,
+      "row": 19,
+      "col": 2,
+      "tag": "c_jcl",
+      "source": "common.jcl"
+    },
+    {
+      "table": 0,
+      "row": 20,
+      "col": 2,
+      "tag": "c_bz",
+      "source": "common.bz"
+    },
+    {
+      "tag": "p1_jz",
+      "source": "param:IP-0217:jz",
+      "table": 0,
+      "row": 9,
+      "col": 8
+    },
+    {
+      "tag": "p1_jcz",
+      "source": "param:IP-0217:jcz",
+      "table": 0,
+      "row": 9,
+      "col": 15
+    },
+    {
+      "tag": "p1_jd",
+      "source": "param:IP-0217:jd",
+      "table": 0,
+      "row": 9,
+      "col": 17
+    },
+    {
+      "tag": "p2_jz",
+      "source": "param:IP-0217:jz",
+      "table": 0,
+      "row": 10,
+      "col": 8
+    },
+    {
+      "tag": "p2_jcz",
+      "source": "param:IP-0217:jcz",
+      "table": 0,
+      "row": 10,
+      "col": 15
+    },
+    {
+      "tag": "p2_jd",
+      "source": "param:IP-0217:jd",
+      "table": 0,
+      "row": 10,
+      "col": 17
+    },
+    {
+      "tag": "p3_jz",
+      "source": "param:IP-0001:jz",
+      "table": 0,
+      "row": 11,
+      "col": 8
+    },
+    {
+      "tag": "p3_jcz",
+      "source": "param:IP-0001:jcz",
+      "table": 0,
+      "row": 11,
+      "col": 15
+    },
+    {
+      "tag": "p3_jd",
+      "source": "param:IP-0001:jd",
+      "table": 0,
+      "row": 11,
+      "col": 17
+    },
+    {
+      "tag": "p4_jz",
+      "source": "param:IP-0001:jz",
+      "table": 0,
+      "row": 12,
+      "col": 8
+    },
+    {
+      "tag": "p4_jcz",
+      "source": "param:IP-0001:jcz",
+      "table": 0,
+      "row": 12,
+      "col": 15
+    },
+    {
+      "tag": "p4_jd",
+      "source": "param:IP-0001:jd",
+      "table": 0,
+      "row": 12,
+      "col": 17
+    },
+    {
+      "tag": "p5_jz",
+      "source": "param:IP-0055:jz",
+      "table": 0,
+      "row": 13,
+      "col": 8
+    },
+    {
+      "tag": "p5_jcz",
+      "source": "param:IP-0055:jcz",
+      "table": 0,
+      "row": 13,
+      "col": 15
+    },
+    {
+      "tag": "p5_jd",
+      "source": "param:IP-0055:jd",
+      "table": 0,
+      "row": 13,
+      "col": 17
+    },
+    {
+      "tag": "p6_jz",
+      "source": "param:IP-0055:jz",
+      "table": 0,
+      "row": 14,
+      "col": 8
+    },
+    {
+      "tag": "p6_jcz",
+      "source": "param:IP-0055:jcz",
+      "table": 0,
+      "row": 14,
+      "col": 15
+    },
+    {
+      "tag": "p6_jd",
+      "source": "param:IP-0055:jd",
+      "table": 0,
+      "row": 14,
+      "col": 17
+    },
+    {
+      "tag": "p7_jz",
+      "source": "param:IP-0199:jz",
+      "table": 0,
+      "row": 15,
+      "col": 8
+    },
+    {
+      "tag": "p7_jcz",
+      "source": "param:IP-0199:jcz",
+      "table": 0,
+      "row": 15,
+      "col": 15
+    },
+    {
+      "tag": "p7_jd",
+      "source": "param:IP-0199:jd",
+      "table": 0,
+      "row": 15,
+      "col": 17
+    },
+    {
+      "tag": "p8_jz",
+      "source": "param:IP-0199:jz",
+      "table": 0,
+      "row": 16,
+      "col": 8
+    },
+    {
+      "tag": "p8_jcz",
+      "source": "param:IP-0199:jcz",
+      "table": 0,
+      "row": 16,
+      "col": 15
+    },
+    {
+      "tag": "p8_jd",
+      "source": "param:IP-0199:jd",
+      "table": 0,
+      "row": 16,
+      "col": 17
+    },
+    {
+      "tag": "p9_jz",
+      "source": "param:IP-0006|IP-0678|IP-0679:jz",
+      "table": 0,
+      "row": 17,
+      "col": 8
+    },
+    {
+      "tag": "p9_jcz",
+      "source": "param:IP-0006|IP-0678|IP-0679:jcz",
+      "table": 0,
+      "row": 17,
+      "col": 15
+    },
+    {
+      "tag": "p9_jd",
+      "source": "param:IP-0006|IP-0678|IP-0679:jd",
+      "table": 0,
+      "row": 17,
+      "col": 17
+    },
+    {
+      "tag": "p10_jz",
+      "source": "param:IP-0007:jz",
+      "table": 0,
+      "row": 18,
+      "col": 8
+    },
+    {
+      "tag": "p10_jcz",
+      "source": "param:IP-0007:jcz",
+      "table": 0,
+      "row": 18,
+      "col": 15
+    },
+    {
+      "tag": "p10_jd",
+      "source": "param:IP-0007:jd",
+      "table": 0,
+      "row": 18,
+      "col": 17
+    }
+  ]
+}
