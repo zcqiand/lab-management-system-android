@@ -43,6 +43,7 @@ import io.xr.harness.ui.ReceiptsViewModel
 import io.xr.harness.ui.ReceivingFlowViewModel
 import io.xr.lab.shared.models.FlowAction
 import io.xr.lab.shared.models.FlowActionResult
+import io.xr.lab.shared.models.FlowStatus
 import io.xr.lab.shared.models.SampleReceipt
 import kotlinx.coroutines.launch
 
@@ -155,6 +156,7 @@ internal fun ReportPhaseQueueScreen(
     ReportQueueList(
         items = items,
         selected = selected,
+        phaseFlowStatus = phase.flowStatus,
         onAct = { actTarget = it },
         onPreview = { previewTarget = it },
     )
@@ -207,30 +209,43 @@ private fun ReportQueueSearchRow(
 private fun ColumnScope.ReportQueueList(
     items: List<SampleReceipt>,
     selected: SnapshotStateList<String>,
+    phaseFlowStatus: FlowStatus,
     onAct: (ActTarget) -> Unit,
     onPreview: (SampleReceipt) -> Unit,
 ) {
   LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
     items(items, key = { it.id }) { r ->
-      ReportPhaseRow(receipt = r, selected = selected, onAct = onAct, onPreview = onPreview)
+      ReportPhaseRow(
+          receipt = r,
+          selected = selected,
+          phaseFlowStatus = phaseFlowStatus,
+          onAct = onAct,
+          onPreview = onPreview,
+      )
     }
   }
 }
 
-/** 阶段行：行首 Checkbox（多选入批量 bar）+ 委托编号 + 报告编号 + 行内动作仅 预览/撤回（通过/退回已批量化，队列批量动作批 T3）。 */
+/**
+ * 阶段行：行首 Checkbox（多选入批量 bar）+ 委托编号 + 报告编号 + 行内动作仅 预览/撤回（通过/退回已批量化，队列批量动作批 T3）。
+ * 勾选仅本阶段环节行可选，其余置灰禁选（接样/安排列表同款，终审修复波）。
+ */
 @Composable
 private fun ReportPhaseRow(
     receipt: SampleReceipt,
     selected: SnapshotStateList<String>,
+    phaseFlowStatus: FlowStatus,
     onAct: (ActTarget) -> Unit,
     onPreview: (SampleReceipt) -> Unit,
 ) {
+  val selectable = receipt.flowStatus == phaseFlowStatus
   Row(
       modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
   ) {
     Checkbox(
         checked = receipt.id in selected,
+        enabled = selectable,
         onCheckedChange = {
           if (receipt.id in selected) {
             selected.remove(receipt.id)
