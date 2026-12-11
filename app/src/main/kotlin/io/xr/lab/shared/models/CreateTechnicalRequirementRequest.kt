@@ -78,11 +78,11 @@ data class CreateTechnicalRequirementRequest (
     @Contextual @SerialName(value = "valueType")
     val valueType: RequirementValueType? = null,
 
-    @SerialName(value = "minValue")
-    val minValue: kotlin.Int? = null,
+    @Contextual @SerialName(value = "minValue")
+    val minValue: java.math.BigDecimal? = null,
 
-    @SerialName(value = "maxValue")
-    val maxValue: kotlin.Int? = null,
+    @Contextual @SerialName(value = "maxValue")
+    val maxValue: java.math.BigDecimal? = null,
 
     @SerialName(value = "targetValue")
     val targetValue: kotlin.String? = null,
