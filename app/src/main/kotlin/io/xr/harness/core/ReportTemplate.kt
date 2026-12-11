@@ -1,16 +1,3 @@
-@file:Suppress(
-    "LongMethod", // 位级移植面（react canonical reportTemplateData.ts）：拆函数破坏 canonical 对齐与评审 diff——T3
-    // 2026-12-11
-    "LongParameterList", // resolveSource/flattenForDocx 六参=SDD brief 钉签名（Task 4/5 消费，TS 逐字同形）
-    "CyclomaticComplexMethod", // resolveSource 十源前缀分支=canonical 语义逐字，分支即正典本身
-    "DestructuringDeclarationWithTooManyEntries", // TS `const { receipt, samples, records, org } =
-    // input` 逐字
-    "ReturnCount", // TS
-    // 早退守卫链（parseConcreteCompressJson/pickResultDisplay/walkJsonPath/resolveSource）位级同形
-    "MagicNumber", // Unicode 码位区间（displayWidth 宽字符判定）+ JS 数值钉数（哈希/区间/.toFixed）=移植本体
-    "TooManyFunctions", // 装配+投影函数集=canonical reportTemplateData.ts 单文件同构
-)
-
 package io.xr.harness.core
 
 import io.xr.lab.shared.models.Sample
@@ -572,11 +559,15 @@ object ReportTemplate {
         else -> ""
       }
 
-  /** JS String(v) 渲染 JSON 路径取数结果（对象/数组 → "[object Object]" 同形）。 */
+  /**
+   * JS String(v) 渲染 JSON 路径取数结果：数组=元素 "," 连接递归渲染（JS Array.prototype.toString， JSON null 元素→空段同形）；对象
+   * → "[object Object]" 同形。
+   */
   private fun jsString(v: JsonElement?): String? =
       when (v) {
         null,
         is JsonNull -> null
+        is JsonArray -> v.joinToString(",") { el -> jsString(el) ?: "" }
         is JsonPrimitive ->
             if (v.isString) v.content
             else v.content.toDoubleOrNull()?.let { ReportTemplateSeed.jsNum(it) } ?: v.content

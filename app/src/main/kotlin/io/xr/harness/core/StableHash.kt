@@ -1,5 +1,3 @@
-@file:Suppress("MagicNumber") // JS 数值字面量（31 乘子）=canonical hash 位级移植本体——T2 2026-12-11
-
 package io.xr.harness.core
 
 /**

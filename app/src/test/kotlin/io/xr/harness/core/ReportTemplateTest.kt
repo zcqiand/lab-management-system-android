@@ -235,4 +235,40 @@ class ReportTemplateTest {
     assertEquals("MPa", a.items[1].dw) // mockResult.dw
     assertEquals("细度", a.items[0].mc) // PARAM_NAME 反查
   }
+
+  @Test
+  @Fn(["M03.F09.I03"])
+  fun `record path array renders js array join`() {
+    // JS String([1,[2,null,3]]) === "1,2,,3"（元素 "," 连接，null→空段，嵌套数组递归）；对象→"[object Object]"
+    val rec =
+        record.copy(
+            id = "tr-3",
+            parameterCode = "IP-0555",
+            result = """{"strengths":[35.2,36.8],"nested":{"arr":[1,[2,null,3]]}}""",
+        )
+    val manifest =
+        GridManifest(
+            mode = "grid",
+            cells =
+                listOf(
+                    GridManifestCell(0, 0, 0, "t_arr", "record:IP-0555:strengths"),
+                    GridManifestCell(0, 0, 1, "t_nested_arr", "record:IP-0555:nested.arr"),
+                    GridManifestCell(0, 0, 2, "t_obj", "record:IP-0555:nested"),
+                ),
+        )
+    val flat =
+        ReportTemplate.flattenForDocx(
+            "RN-105-1",
+            "105_混凝土抗压强度检测报告",
+            ReportTemplate.assembleReport(
+                TemplateAssembleInput(receipt, listOf(sample), listOf(rec))
+            ),
+            listOf(sample),
+            listOf(rec),
+            mapOf("105_混凝土抗压强度检测报告" to manifest),
+        )
+    assertEquals("35.2,36.8", flat["t_arr"])
+    assertEquals("1,2,,3", flat["t_nested_arr"])
+    assertEquals("[object Object]", flat["t_obj"])
+  }
 }

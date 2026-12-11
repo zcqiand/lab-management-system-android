@@ -3,9 +3,24 @@ build:
 complexity:
   TooManyFunctions:
     active: true
-    excludes: ['**/HarnessTraceListener.kt', '**/src/test/**/*.kt'] # porter 类职责单一豁免同前；测试类多 @Test 方法即形态本身（逐测一行为一断言），测试类豁免 2026-10-19 会话持久化切片
+    excludes: ['**/HarnessTraceListener.kt', '**/src/test/**/*.kt', '**/core/ReportTemplate.kt', '**/core/ReportTemplateSeed.kt'] # porter 类职责单一豁免同前；测试类多 @Test 方法即形态本身（逐测一行为一断言），测试类豁免 2026-10-19 会话持久化切片；报告链 T2/T3 装配+seed 函数集=canonical reportTemplateData/reportTemplateSeed 单文件同构（2026-12-11 定向豁免）
+  LongMethod:
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt'] # 前六 glob=detekt 默认 test 排除，部分覆盖会 clobber 故逐条随行；报告链 T3 assembleConcreteReport/resolveSource=react canonical 位级移植面，拆函数破坏 canonical 对齐与评审 diff（2026-12-11 定向豁免）
+  LongParameterList:
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt'] # 默认 test 排除随行；报告链 T3 resolveSource/flattenForDocx 六参=SDD brief 钉签名（Task 4/5 消费，TS 逐字同形）（2026-12-11 定向豁免）
+  CyclomaticComplexMethod:
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt', '**/core/ReportTemplateSeed.kt'] # 默认 test 排除随行；报告链 T2/T3 jsNum/resolveSource 分支树=JS 语义逐字移植，分支即正典本身（2026-12-11 定向豁免）
+  ComplexCondition:
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplateSeed.kt'] # 默认 test 排除随行；报告链 T2 requirementFor 三重守卫与 TS 同序逐字（2026-12-11 定向豁免）
 naming:
   FunctionNaming:
     ignoreAnnotated: ['Composable'] # Compose 官方惯例：UI 组件函数 PascalCase（AOSP/Compose 指南），定向豁免 2026-10-19 登录切片
+style:
+  MagicNumber:
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt', '**/core/ReportTemplateSeed.kt', '**/core/StableHash.kt'] # 默认 test 排除随行；报告链 T2/T3 Unicode 码位区间（displayWidth 宽字符判定）与 JS 数值字面量（哈希乘子/区间/.toFixed 位级钉数）=移植本体，提常量反伤 canonical 对齐（2026-12-11 定向豁免）
+  ReturnCount:
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt', '**/core/ReportTemplateSeed.kt'] # 默认 test 排除随行；报告链 T2/T3 早退守卫链=TS 逐 return 语义位级同形（2026-12-11 定向豁免）
+  DestructuringDeclarationWithTooManyEntries:
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt'] # 默认 test 排除随行；报告链 T3 四元解构=TS `const { receipt, samples, records, org } = input` 逐字（2026-12-11 定向豁免）
 exceptions:
   excludes: ['**/ui/AuthViewModel.kt', '**/app/LoginWire.kt', '**/app/ReceiptWire.kt', '**/app/AssignWire.kt', '**/ui/ReceiptsViewModel.kt', '**/ui/ReceiptDetailViewModel.kt', '**/ui/ReceiptDeleteViewModel.kt', '**/ui/AssignTaskViewModel.kt', '**/app/DataEntryWire.kt', '**/ui/DataEntryViewModel.kt', '**/app/ReportWire.kt', '**/app/SampleExtWire.kt', '**/ui/SampleExtViewModel.kt', '**/app/ReportPreviewWire.kt', '**/ui/ReportPreviewViewModel.kt'] # seam 边界归一任意传输层异常为 AuthError.Unreachable、VM 捕 provider 抛出落 error 态，泛捕即职责本身（定向豁免 2026-10-19 登录切片；ReceiptWire 同位、ReceiptsViewModel 2026-10-19 列表切片；AssignWire/AssignTaskViewModel 2026-10-20 任务分配切片同位；DataEntryWire/DataEntryViewModel 2026-10-20 数据录入切片同位；ReportWire 2026-10-20 报告四阶段切片同位；SampleExtWire/SampleExtViewModel 2026-10-20 样品补录切片同位；ReportPreviewWire/ReportPreviewViewModel 2026-10-20 报告预览切片同位）

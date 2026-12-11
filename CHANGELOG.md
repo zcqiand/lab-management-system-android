@@ -24,8 +24,16 @@
   - 门禁收尾（本批附带，前置 T1/T2 遗留红清偿）：L1 ktfmt 对 T1/T2 已提交件
     （GridManifests/StableHash/ReportTemplateSeed/ReportTemplateSeedTest）补格式
     （注释重排级，零语义）；L2 detekt 对三份位级移植件（ReportTemplate/ReportTemplateSeed/
-    StableHash）落 `@file:Suppress` 定向豁免并逐条写理由（yml 规则级 excludes 在本机
-    Windows 实证不生效，detekt 1.23.8）——L1/L2/L3/L4 全绿，95 tests 0 failures。
+    StableHash）落 detekt.yml 规则级 excludes 定向豁免并逐条写理由——L1/L2/L3/L4 全绿，
+    95 tests 0 failures。
+- **报告 PDF 预览链 T3 修复一轮（2026-12-11，review Finding×2）**：
+  - **豁免落位回归仓规约**：detekt 豁免从三份移植件头 `@file:Suppress` 改回 detekt.yml
+    规则级 excludes（dated per-file + 逐规则理由注释，与既有条目同形）；每条被覆盖的
+    excludes 列表随行补回 detekt 默认 test 六 glob（部分覆盖会 clobber 默认排除——初版
+    误判「yml 规则级 excludes 在 Windows 不生效」实为覆盖列表缺默认 glob 所致，已纠正）。
+  - **jsString 数组 JS 同形**：`record:`/`srecord:` 路径取数遇数组改按 JS
+    `Array.prototype.toString` 渲染（元素 "," 连接递归、JSON null→空段，`[1,[2,null,3]]`→
+    `"1,2,,3"`），对象仍 `"[object Object]"`；钉数测试 1 条补挂（M03.F09.I03）。
 - **报告 PDF 预览链 T1+T2（2026-12-11，SDD 批次；T1 条目补记）**：
   - T1（2f1e8bd）：29 份 grid manifest（`*.inject.json`）自 react 仓 `src/data/templates`
     原样拷贝进 `app/src/main/assets/templates`（byte-exact），`GridManifests.kt` 解析/装载

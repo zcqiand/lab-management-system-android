@@ -1,12 +1,3 @@
-@file:Suppress(
-    "CyclomaticComplexMethod", // jsNum/mockResult 分支树=JS number→string 语义逐字移植，分支即正典本身——T2
-    // 2026-12-11
-    "ComplexCondition", // requirementFor 三重守卫与 TS 同序逐字
-    "ReturnCount", // TS 早退守卫链位级同形
-    "MagicNumber", // JS 数值字面量（哈希/区间/.toFixed 位级钉数）=移植本体
-    "TooManyFunctions", // seed 生成器函数集=canonical reportTemplateSeed.ts 单文件同构
-)
-
 package io.xr.harness.core
 
 import java.math.BigDecimal
