@@ -34,7 +34,7 @@ open class ApiClient(
 
     private val clientConfig: (HttpClientConfig<*>) -> Unit by lazy {
         {
-            it.install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
+            it.install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true; serializersModule = BigDecimalJsonSupport.module }) }
             httpClientConfig?.invoke(it)
         }
     }

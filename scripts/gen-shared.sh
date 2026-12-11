@@ -68,6 +68,13 @@ rm -rf "$SHARED_PKG"
 #      swift Codable / RN TS / flutter 对未知键天然忽略，此键对齐「前端不可区分」容差。
 #      注：此补丁与生成区 ApiClient.kt 手改一次同步落地（2026-12-11），后续 regen 由本
 #      后处理复现同一行，不需要也不允许其它绕过脚本的手工编辑。
+#   4) decimal（BigDecimal）contextual 序列化器注线（2026-12-11 techreq decimal 契约批，
+#      shared cd8938c 人批甲案）：kotlin 生成面对 tsp decimal 落
+#      `@Contextual val x: java.math.BigDecimal?`——@Contextual 要求 Json 注册 contextual
+#      serializer，缺注册 live 解码即炸「Serializer for class 'BigDecimal' is not found」
+#      （模拟器实锤，截图 _work/pdf-preview-live/）。serializer 本体是 checked-in 模板
+#      scripts/gen-shared-support/BigDecimalJsonSupport.kt（生成区支撑件，单源在 scripts/），
+#      本后处理复制进 infrastructure/ 并给 ApiClient.kt 的 Json 注 serializersModule。
 find "$GEN_SHARED" -name '*.kt' -print0 | python -c '
 import sys, re
 for path in sys.stdin.buffer.read().split(b"\0"):
@@ -91,6 +98,11 @@ for path in sys.stdin.buffer.read().split(b"\0"):
             "import io.ktor.serialization.kotlinx.json.json\n"
             "import kotlinx.serialization.json.Json",
         )
+    if p.endswith("infrastructure/ApiClient.kt") and "BigDecimalJsonSupport.module" not in text:
+        text = text.replace(
+            "Json { ignoreUnknownKeys = true }",
+            "Json { ignoreUnknownKeys = true; serializersModule = BigDecimalJsonSupport.module }",
+        )
     if text != orig:
         with open(p, "w", encoding="utf-8", newline="") as f:
             f.write(text)
@@ -100,6 +112,8 @@ cp -r "$GEN_SHARED/api" "$SHARED_PKG/api"
 cp -r "$GEN_SHARED/models" "$SHARED_PKG/models"
 cp -r "$GEN_SHARED/auth" "$SHARED_PKG/auth"
 cp -r "$GEN_SHARED/infrastructure" "$SHARED_PKG/infrastructure"
+# decimal 支撑件落位（后处理 #4 的单源模板 → 生成区 infrastructure/）
+cp "scripts/gen-shared-support/BigDecimalJsonSupport.kt" "$SHARED_PKG/infrastructure/"
 rm -rf .openapi-tmp
 
 # 漂移 fail-loud（fastapi 同款）：生成区与 git HEAD 不一致即红。untracked 也算——
