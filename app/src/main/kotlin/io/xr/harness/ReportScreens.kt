@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -21,15 +22,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.xr.harness.app.receiptsListSeam
 import io.xr.harness.app.receiptsPhaseActSeam
+import io.xr.harness.app.reportPhaseBatchActions
 import io.xr.harness.core.ReceiptFilter
 import io.xr.harness.core.SessionStore
 import io.xr.harness.core.TokenHolder
@@ -42,9 +46,9 @@ import io.xr.lab.shared.models.FlowActionResult
 import io.xr.lab.shared.models.SampleReceipt
 import kotlinx.coroutines.launch
 
-/** 单阶段队列屏（swift ReportPhaseView 同构）：查询钉死本阶段环节，行四动作（预览首位+三动作 phase act）。 */
-// @entry M03.F05.I02 — 审核阶段提交/退回（行三动作 phase act）
-// @entry M03.F06.I02 — 批准阶段提交/驳回
+/** 单阶段队列屏（swift ReportPhaseView 同构）：查询钉死本阶段环节；通过/退回走批量 bar（行 Checkbox 多选），行内仅 预览/撤回。 */
+// @entry M03.F05.I02 — 审核阶段提交/退回（批量 bar phase act，队列批量动作批 T3）
+// @entry M03.F06.I02 — 批准阶段提交/驳回（批量 bar phase act，队列批量动作批 T3）
 @Composable
 internal fun ReportPhaseQueueScreen(
     phase: ReportPhase,
@@ -57,6 +61,16 @@ internal fun ReportPhaseQueueScreen(
   val vm = remember {
     ReceiptsViewModel(ReceiptsViewModel.Seams(list = receiptsListSeam(store, tokens)))
   }
+  // operator = 真会话身份；act 缝钉本阶段环节（批量 bar 与行内撤回共用一缝）
+  val flowVm =
+      remember(phase) {
+        ReceivingFlowViewModel(
+            operatorName = store.username.orEmpty(),
+            act = receiptsPhaseActSeam(store, tokens, phase, store.username.orEmpty()),
+        )
+      }
+  // 队列批量动作批 T3：多选态在父级（ReceiptsListScreen 同形状），bar 一次 perform 全量所选
+  val selected = remember { mutableStateListOf<String>() }
   val items by vm.items.collectAsState()
   val isLoading by vm.isLoading.collectAsState()
   val loadError by vm.error.collectAsState()
@@ -94,8 +108,8 @@ internal fun ReportPhaseQueueScreen(
   if (target != null) {
     ActConfirmDialog(
         target = target,
+        flowVm = flowVm,
         operator = store.username.orEmpty(),
-        act = receiptsPhaseActSeam(store, tokens, phase, store.username.orEmpty()),
         onDone = onActDone,
         onDismiss = { actTarget = null },
     )
@@ -119,9 +133,17 @@ internal fun ReportPhaseQueueScreen(
       Text(text = it, color = MaterialTheme.colorScheme.error)
     }
     Spacer(modifier = Modifier.height(8.dp))
+    // 队列批量动作批 T3：审核=通过/退回、批准=批准/退回（plan 逐字钉死）；退回先弹原因 dialog 一次套用全量选区
+    ReceiptsActSection(
+        flowVm = flowVm,
+        listVm = vm,
+        selected = selected,
+        actions = reportPhaseBatchActions(phase),
+    )
+    Spacer(modifier = Modifier.height(8.dp))
     ReportQueueList(
         items = items,
-        submitLabel = phase.submitLabel,
+        selected = selected,
         onAct = { actTarget = it },
         onPreview = { previewTarget = it },
     )
@@ -173,22 +195,22 @@ private fun ReportQueueSearchRow(
 @Composable
 private fun ColumnScope.ReportQueueList(
     items: List<SampleReceipt>,
-    submitLabel: String,
+    selected: SnapshotStateList<String>,
     onAct: (ActTarget) -> Unit,
     onPreview: (SampleReceipt) -> Unit,
 ) {
   LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
     items(items, key = { it.id }) { r ->
-      ReportPhaseRow(receipt = r, submitLabel = submitLabel, onAct = onAct, onPreview = onPreview)
+      ReportPhaseRow(receipt = r, selected = selected, onAct = onAct, onPreview = onPreview)
     }
   }
 }
 
-/** 阶段行：委托编号 + 报告编号（后端生成只显示）+ 四动作（预览首位 / 本阶段 submit / 退回 / 撤回）。 */
+/** 阶段行：行首 Checkbox（多选入批量 bar）+ 委托编号 + 报告编号 + 行内动作仅 预览/撤回（通过/退回已批量化，队列批量动作批 T3）。 */
 @Composable
 private fun ReportPhaseRow(
     receipt: SampleReceipt,
-    submitLabel: String,
+    selected: SnapshotStateList<String>,
     onAct: (ActTarget) -> Unit,
     onPreview: (SampleReceipt) -> Unit,
 ) {
@@ -196,6 +218,16 @@ private fun ReportPhaseRow(
       modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
   ) {
+    Checkbox(
+        checked = receipt.id in selected,
+        onCheckedChange = {
+          if (receipt.id in selected) {
+            selected.remove(receipt.id)
+          } else {
+            selected.add(receipt.id)
+          }
+        },
+    )
     Column(modifier = Modifier.weight(1f)) {
       Text(text = receipt.commissionCode, style = MaterialTheme.typography.bodyLarge)
       receipt.reportCode
@@ -217,33 +249,23 @@ private fun ReportPhaseRow(
     }
     // 预览首位（设计 D1）：审核/批准两队列同屏同形，入 PDF 全屏 overlay。
     TextButton(onClick = { onPreview(receipt) }) { Text(text = "预览") }
-    TextButton(onClick = { onAct(ActTarget(FlowAction.submit, receipt)) }) {
-      Text(text = submitLabel)
-    }
-    TextButton(onClick = { onAct(ActTarget(FlowAction.`return`, receipt)) }) { Text(text = "退回") }
     TextButton(onClick = { onAct(ActTarget(FlowAction.withdraw, receipt)) }) { Text(text = "撤回") }
   }
 }
 
-/** act 行目标：动作 + 目标单。 */
+/** act 行目标：动作 + 目标单（队列批量动作批 T3 起行内仅撤回走此路径，通过/退回唯一入口=批量 bar）。 */
 internal data class ActTarget(val action: FlowAction, val receipt: SampleReceipt)
 
-/**
- * act 确认弹窗（swift ActConfirmSheet 同构，endpoint=phase(phase)）：动作/操作人展示，退回带理由； 逐单结果经 onDone
- * 回填列表（ok=false 拼红字），异常呈错不崩。
- */
+/** act 确认弹窗（swift ActConfirmSheet 同构，行内撤回专用）：动作/操作人展示；逐单结果经 onDone 回填列表 （ok=false 拼红字），异常呈错不崩。 */
 @Composable
 private fun ActConfirmDialog(
     target: ActTarget,
+    flowVm: ReceivingFlowViewModel,
     operator: String,
-    act: suspend (FlowAction, List<String>, String?) -> List<FlowActionResult>,
     onDone: (List<FlowActionResult>, String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
   val scope = rememberCoroutineScope()
-  val flowVm =
-      remember(target.receipt.id) { ReceivingFlowViewModel(operatorName = operator, act = act) }
-  var reason by remember { mutableStateOf("") }
   var busy by remember { mutableStateOf(false) }
 
   AlertDialog(
@@ -254,15 +276,6 @@ private fun ActConfirmDialog(
           Text(text = "动作：${actionLabel(target.action)}")
           Text(text = "单数：1")
           Text(text = "操作人：$operator")
-          if (target.action == FlowAction.`return`) {
-            OutlinedTextField(
-                value = reason,
-                onValueChange = { reason = it },
-                label = { Text(text = "退回理由") },
-                enabled = !busy,
-                modifier = Modifier.fillMaxWidth(),
-            )
-          }
           if (busy) {
             Text(text = "执行中…", style = MaterialTheme.typography.bodySmall)
           }
@@ -273,11 +286,7 @@ private fun ActConfirmDialog(
             onClick = {
               scope.launch {
                 busy = true
-                val trimmedReason =
-                    if (target.action == FlowAction.`return`) reason.trim() else null
-                runCatching {
-                  flowVm.perform(target.action, listOf(target.receipt.id), trimmedReason)
-                }
+                runCatching { flowVm.perform(target.action, listOf(target.receipt.id), null) }
                     .onSuccess { onDone(it, null) }
                     .onFailure { onDone(emptyList(), it.message ?: "操作失败") }
                 busy = false

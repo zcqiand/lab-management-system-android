@@ -1,5 +1,6 @@
 package io.xr.harness.app
 
+import io.xr.harness.BatchAction
 import io.xr.harness.ReportPhase
 import io.xr.harness.core.AuthError
 import io.xr.harness.core.SessionStore
@@ -43,6 +44,25 @@ fun receiptsPhaseActSeam(
     }
   }
 }
+
+/**
+ * 阶段 → 批量按钮组（队列批量动作批 T3，plan 逐字钉死）：审核=通过/退回、批准=批准/退回（退回带原因）；发放/归档未接批量面
+ * （导航未挂，空组即无按钮）。行内通过/退回随本批移除——bar 是这两动作唯一入口。
+ */
+internal fun reportPhaseBatchActions(phase: ReportPhase): List<BatchAction> =
+    when (phase) {
+      ReportPhase.Review ->
+          listOf(
+              BatchAction(action = FlowAction.submit, label = "通过", needsReason = false),
+              BatchAction(action = FlowAction.`return`, label = "退回", needsReason = true),
+          )
+      ReportPhase.Approval ->
+          listOf(
+              BatchAction(action = FlowAction.submit, label = "批准", needsReason = false),
+              BatchAction(action = FlowAction.`return`, label = "退回", needsReason = true),
+          )
+      else -> emptyList()
+    }
 
 /** 阶段档位 → 端点路由（swift switch phase 同位，收口一处便于测试与档位增补）。 */
 private suspend fun ReceiptsApi.receiptsActFlow(
