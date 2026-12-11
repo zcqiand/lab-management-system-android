@@ -21,7 +21,7 @@ class SampleExtViewModelTest {
   private fun makeDef(
       key: String,
       label: String,
-      type: ExtFieldDefType = ExtFieldDefType.text,
+      type: ExtFieldDefType = ExtFieldDefType.TEXT,
       required: Boolean? = null,
       source: ExtFieldDefSource? = null,
   ): ExtFieldDef =
@@ -93,7 +93,7 @@ class SampleExtViewModelTest {
   @Test
   @Fn(["M03.F01.I07"])
   fun `receipt source fields excluded from form`() {
-    val vm = vmOf(listOf(makeDef("pourDate", "浇筑日期", source = ExtFieldDefSource.receipt)))
+    val vm = vmOf(listOf(makeDef("pourDate", "浇筑日期", source = ExtFieldDefSource.RECEIPT)))
 
     kotlinx.coroutines.runBlocking { vm.load("110", makeSample(emptyMap())) }
 

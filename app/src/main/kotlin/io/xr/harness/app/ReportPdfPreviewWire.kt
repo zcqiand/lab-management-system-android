@@ -42,14 +42,13 @@ fun reportPdfReceiptSeam(
 
 /** 报告名称清单缝（react initReportTemplateData 的 reportNamesListReportNames 半边同位；页大小 200 镜像家族）。 */
 fun reportPdfReportNamesSeam(
-    store: SessionStore,
     tokens: TokenHolder,
     isProdBuild: Boolean,
 ): suspend () -> List<ReportNameRow> {
   return {
     try {
       val resp =
-          pdfReportNamesApi(store, tokens, isProdBuild)
+          pdfReportNamesApi(tokens, isProdBuild)
               .reportNamesListReportNames(page = 1, pageSize = 200, keyword = null)
       requireOk(resp)
       resp.body().items.map { r ->
@@ -71,13 +70,12 @@ fun reportPdfReportNamesSeam(
 
 /** RN→参数关联缝（react initReportTemplateData 的 reportNameParameterLinks 半边同位）。 */
 fun reportPdfLinksSeam(
-    store: SessionStore,
     tokens: TokenHolder,
     isProdBuild: Boolean,
 ): suspend () -> List<RnParamLink> {
   return {
     try {
-      val resp = pdfReportNamesApi(store, tokens, isProdBuild).reportNamesListReportNameParameterLinks()
+      val resp = pdfReportNamesApi(tokens, isProdBuild).reportNamesListReportNameParameterLinks()
       requireOk(resp)
       resp.body().items.map { l ->
         RnParamLink(
@@ -98,17 +96,17 @@ fun reportPdfLinksSeam(
  * TemplateParameter/TechReq（限值 Int→Double 数值同域，comparison/valueType 取枚举 .value 文案）。
  */
 fun reportPdfSeedSeam(
-    store: SessionStore,
     tokens: TokenHolder,
     isProdBuild: Boolean,
 ): suspend () -> Pair<List<TemplateParameter>, List<TechReq>> {
   return {
     try {
       val respParams =
-          pdfDictionaryApi(store, tokens, isProdBuild)
+          pdfDictionaryApi(tokens, isProdBuild)
               .inspectionDictionaryListParameters(page = 1, pageSize = 200, keyword = null)
       requireOk(respParams)
-      val respReqs = pdfTechReqsApi(store, tokens, isProdBuild).technicalRequirementsListTechnicalRequirements()
+      val respReqs =
+          pdfTechReqsApi(tokens, isProdBuild).technicalRequirementsListTechnicalRequirements()
       requireOk(respReqs)
       val parameters = respParams.body().items.map { TemplateParameter(it.code, it.name) }
       val techReqs = respReqs.body().map(::toTechReq)
@@ -149,7 +147,6 @@ private fun pdfReceiptsApi(
 // rules 域三 client（report-names / 参数字典 / 技术要求）：基址走 rulesBaseUrl(isProdBuild)——rules 域直连
 // 改造后这三面不在整站后端（react 侧 legacy-client resolveRequestUrl 同面分流），android 固定映射无 prefs 面。
 private fun pdfReportNamesApi(
-    store: SessionStore,
     tokens: TokenHolder,
     isProdBuild: Boolean,
 ): ReportNamesApi {
@@ -161,7 +158,6 @@ private fun pdfReportNamesApi(
 }
 
 private fun pdfDictionaryApi(
-    store: SessionStore,
     tokens: TokenHolder,
     isProdBuild: Boolean,
 ): InspectionDictionaryApi {
@@ -173,7 +169,6 @@ private fun pdfDictionaryApi(
 }
 
 private fun pdfTechReqsApi(
-    store: SessionStore,
     tokens: TokenHolder,
     isProdBuild: Boolean,
 ): TechnicalRequirementsApi {

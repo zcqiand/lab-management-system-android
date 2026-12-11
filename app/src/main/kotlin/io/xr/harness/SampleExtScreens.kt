@@ -21,9 +21,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.xr.harness.ui.SampleExtViewModel
 import io.xr.harness.core.ExtFieldDef
 import io.xr.harness.core.ExtFieldDefType
+import io.xr.harness.ui.SampleExtViewModel
 import kotlinx.coroutines.launch
 
 /**
@@ -88,7 +88,7 @@ private fun SampleExtFieldRow(
   Column(modifier = Modifier.fillMaxWidth()) {
     Text(text = label, style = MaterialTheme.typography.bodyMedium)
     Spacer(modifier = Modifier.height(4.dp))
-    if (field.type == ExtFieldDefType.select) {
+    if (field.type == ExtFieldDefType.SELECT) {
       SampleExtSelectOptions(field = field, value = value, onValueChange = onValueChange)
     } else {
       OutlinedTextField(

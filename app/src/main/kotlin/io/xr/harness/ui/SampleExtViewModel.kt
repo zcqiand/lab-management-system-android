@@ -14,8 +14,8 @@ import kotlinx.coroutines.flow.asStateFlow
  * source=receipt 的字段家族未接入（同款边界，不进门）； usable 缺 key 的子集 = 需补录表单；草稿以现有 ext 预填；保存 = 必填校验 → 合并（现有 key
  * 全保留，非空表单值覆盖）→ persist 打合并后全量 ext；失败呈错保草稿可重交。
  *
- * reportNamesLoad 缝类型=app 面 ReportNameRow（报告 PDF 预览 T7 live 首航实修）：生成契约 InspectionReportName
- * 已退役 ext_fields（2026-12-01 用户裁定），缝由 Wire 层投影 ReportNameRow.extFields 恒空 → 补录门显式空态。
+ * reportNamesLoad 缝类型=app 面 ReportNameRow（报告 PDF 预览 T7 live 首航实修）：生成契约 InspectionReportName 已退役
+ * ext_fields（2026-12-01 用户裁定），缝由 Wire 层投影 ReportNameRow.extFields 恒空 → 补录门显式空态。
  */
 class SampleExtViewModel(
     internal val reportNamesLoad: suspend (Int) -> List<ReportNameRow> = { _ ->
@@ -71,7 +71,7 @@ class SampleExtViewModel(
               .firstOrNull { it.code == categoryCode }
               ?.extFields
               .orEmpty()
-              .filter { it.source != ExtFieldDefSource.receipt }
+              .filter { it.source != ExtFieldDefSource.RECEIPT }
       applyFields(fields, sample)
     } catch (e: kotlin.coroutines.cancellation.CancellationException) {
       throw e

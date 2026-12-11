@@ -1,6 +1,8 @@
 package io.xr.harness.ui
 
 import io.xr.harness.Fn
+import io.xr.harness.core.ExtFieldDef
+import io.xr.harness.core.ExtFieldDefType
 import io.xr.harness.core.GridManifest
 import io.xr.harness.core.PrintApi
 import io.xr.harness.core.PrintError
@@ -11,8 +13,6 @@ import io.xr.harness.core.ReportTemplate
 import io.xr.harness.core.ReportTemplateSeed
 import io.xr.harness.core.RnParamLink
 import io.xr.harness.core.TemplateParameter
-import io.xr.harness.core.ExtFieldDef
-import io.xr.harness.core.ExtFieldDefType
 import io.xr.lab.shared.models.FlowStatus
 import io.xr.lab.shared.models.Sample
 import io.xr.lab.shared.models.SampleReceipt
@@ -278,7 +278,7 @@ class ReportPdfPreviewViewModelTest {
   @Test
   @Fn(["M03.F09.I03"])
   fun `extFieldsFor returns defs for category only`() {
-    val defs = listOf(ExtFieldDef(key = "age", label = "龄期", type = ExtFieldDefType.text))
+    val defs = listOf(ExtFieldDef(key = "age", label = "龄期", type = ExtFieldDefType.TEXT))
     ReportTemplate.init(
         listOf(
             ReportNameRow("RN-101", null, null, defs),
