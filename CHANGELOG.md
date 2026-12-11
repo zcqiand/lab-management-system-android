@@ -6,6 +6,34 @@
 
 ## [Unreleased]
 
+- **队列批量动作批 T5 收官（2026-12-12，SDD 批次）——trace+门禁全绿，live 三队列走查
+  全通过（`_work/queue-batch-live/` 01-22 截图在案）；树面翻转 BLOCKED 挂账（见下）**：
+  - 批内容（T1-T4，commits `e1b0aba`→`3a2de27`）：三队列行信息扩充（工程/委托单位/
+    送样人 meta 行 + `dateOnly` yyyy-MM-dd）、`ReceiptsActSection` 参数化+`BatchAction`
+    （接样「提交所选」改名「提交」/分配 提交+退回带理由）、审核/批准队列批量 bar
+    「通过」「批准」「退回」+行 Checkbox（行内通过/退回退役，预览/撤回保留）、三队列
+    三态过滤（分配=全部/未分配/已分配、审核=全部/未审核/已审核、批准=全部/未批准/
+    已批准，queryValue not_yet/submitted 不变）。
+  - **trace+门禁**：`testDebugUnitTest -Dharness.trace=true` 重灌——M03.F02.I04 /
+    M03.F05.I04 / M03.F06.I04 各 3 锚入 trace；`gate.py` exit 0 L0-L5 全绿
+    （92 条目引用完整，软告警面含三过滤 ID「开发中但无需求文档引用」属翻转挂账预期）。
+  - **live 验证 PASS**（Maestro `queue-batch-live.yaml`，D8 链路探活→全量）：登录→
+    接样列表（meta 行/日期/「提交所选」零命中/未提交·已提交过滤）→任务分配（过滤三态、
+    关键字钉单勾选、批量提交 F0050 分配中→录入中、批量退回 F0128 理由 dialog
+    「确认退回/动作：退回/单数：1/退回理由」一次弹出）→报告审核（已选 2 单批量通过
+    F0103/F0102 审核中→批准中、退回 dialog）→报告批准（批准、退回 dialog）→返回工作台。
+  - **树面翻转 BLOCKED（本批唯一挂账）**：M03.F02.I04/F05.I04/F06.I04 开发中→已上线
+    走 mirror GA 免批通道前提不满足——仓内 `docs/requirements/` 无 REQ 文档记录
+    「人工验收…通过」（ADR-0042：人的「通过」才是 GA 决策点，本批 push 前截图复核
+    尚未发生，不伪造验收记录）。提案已备 `.state/tree-change.json`（mirror 通道
+    `--report` 实证报错在案），待用户截图点头后补 REQ 验收记录再 `--apply`。
+  - live 观察（非缺陷，知晓即可）：分配三态过滤语义=按检测任务分配行存在性分流
+    （F0155 已推进录入中但无分配行，仍在「未分配」视图置灰呈现）；与 web 正典同参数
+    （not_yet/submitted）。
+  - Maestro 指纹（复跑须知）：本版 Maestro CJK 仅整节点文本匹配（子串断言/regex
+    选择器均失败，「全部 ✓」类带缀节点改坐标点）；行 checkbox 坐标=（12%,38%）/
+    （12%,47%），bar 钮=（64%,30%）/（84%,30%）（1080x2400 三探针实测）。
+
 - manifest 来源注记（终审补记）：app/src/main/assets/templates/ 29 份 .inject.json 单源=lab-management-system-react 仓 `src/data/templates/`，拷贝时点=本批 T1（拷贝对齐时点 react HEAD=ae14e96，2026-12-11，byte-exact 校验）；react 侧 manifest 变更须同批重拷+同步 GridManifests.kt basename 注册表（CHANGELOG 同步清单已覆盖）
 - **报告 PDF 预览批 T7 收官（2026-12-11，SDD 批次）——trace+门禁全绿，live 验证
   全通过（`_work/pdf-preview-live/` 01-05 截图在案）**：

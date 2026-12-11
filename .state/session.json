@@ -1,21 +1,19 @@
 {
   "schema": 1,
   "project": "lab-management-system-android",
-  "current_task": "报告 PDF 预览批 T7 收官完成——live 验证全通过（Maestro preview-live.yaml 全步绿，01-05 截图在 _work/pdf-preview-live/）；门禁 exit 0 L0-L5；shared cd8938c decimal 契约批（人批甲案）同批收口",
+  "current_task": "队列批量动作批 T5 收官完成——trace+门禁全绿（gate exit 0 L0-L5，三过滤 ID 入 trace）；live 三队列走查全通过（Maestro queue-batch-live.yaml 全步绿，01-22 截图 _work/queue-batch-live/）；树面翻转 BLOCKED 挂账（GA 免批前提不满足：仓内无 REQ 文档记录人工验收通过，提案 .state/tree-change.json 已备，等用户截图复核点头后补验收记录再 --apply）",
   "done": [
-    "T1-T6 报告 PDF 预览批收官（HEAD 8444a0c）",
-    "T7 live 首航实修：rules 域直连（rulesBaseUrl 5214 分流三缝）+ 生成区 regen 对齐 shared HEAD + gen-shared.sh Json import 后处理（ce3474f/5eb0438）",
-    "techreq decimal 契约批（人批甲案）：shared cd8938c int32→decimal 三处 + 本仓生成区 regen BigDecimal（a71d5c2）",
-    "BigDecimal contextual 序列化器注线：gen-shared.sh 后处理 #4 + scripts/gen-shared-support/BigDecimalJsonSupport.kt 单源模板（3a53817），修 @Contextual 缺注册 live 解码炸",
-    "statusBarsPadding 全局根垫：MainActivity 根 Box 一处收口，修 edge-to-edge 顶行钮（关闭/返回）触点落状态栏死区",
-    "live 验证 PASS：登录→审核队列→预览页图（混凝土抗压）→关闭→批准队列→预览页图（土工压实度）→关闭，五截图 _work/pdf-preview-live/01-05",
-    "trace M03.F09.I03 28 锚；gate.py exit 0 全绿（收官重跑，L4.codegen.idempotent 幂等绿）"
+    "T1-T4 队列批量动作批落码（e1b0aba→3a2de27）：三队列行 meta 行+dateOnly、ReceiptsActSection 参数化+BatchAction（接样改名「提交」/分配双钮+退回理由）、审核/批准批量 bar+行 Checkbox、三队列三态过滤",
+    "T5 trace 重灌：M03.F02.I04/F05.I04/F06.I04 各 3 锚入 trace.json",
+    "T5 gate exit 0 L0-L5（92 条目引用完整，软告警面含三 ID「开发中但无需求文档引用」=翻转挂账预期）",
+    "T5 live PASS：三队列过滤三态+批量提交/通过/批准/退回（理由 dialog）全实走，22 截图在案",
+    "树面翻转提案 .state/tree-change.json 已备（mirror GA 免批通道 --report 实证报错在案，等验收记录）"
   ],
-  "next": "push 等用户看过模拟器截图点头（全仓不 push）；遗留挂账：swift Mac 侧 swift test 复核、SampleExtWire.store.baseUrl 域直连、兄弟仓 CHANGELOG 回放清单见各仓",
+  "next": "push 等用户看过模拟器截图点头（全仓不 push）；用户点头后两件事同批：①补 REQ 文档（docs/requirements/REQ-2026-0NN）记录人工验收通过 → tree_change --apply 翻转 F02.I04/F05.I04/F06.I04 ②push；遗留观察：分配三态过滤语义=按分配行存在性（非纯阶段），web 正典同参数，非缺陷",
   "open_questions": [],
   "dont": [
     "不要改 .harness/stack.json 让门变松",
     "不要给 skip 的测试挂功能 ID"
   ],
-  "last_gate_passed_at": "2026-12-11T23:55:00+08:00"
+  "last_gate_passed_at": "2026-12-12T02:05:00+08:00"
 }
