@@ -36,7 +36,6 @@ import io.xr.harness.app.KeystoreTokenCipher
 import io.xr.harness.app.ReceiptDetailScreen
 import io.xr.harness.app.ReceiptFormScreen
 import io.xr.harness.app.SharedPreferencesStore
-import io.xr.harness.app.fieldsFrom
 import io.xr.harness.app.listTenantsSeam
 import io.xr.harness.app.loginSeam
 import io.xr.harness.app.logoutSeam
@@ -50,7 +49,6 @@ import io.xr.harness.core.SessionStore
 import io.xr.harness.core.TokenHolder
 import io.xr.harness.ui.AuthPhase
 import io.xr.harness.ui.AuthViewModel
-import io.xr.harness.ui.ReceiptFormFields
 import kotlinx.coroutines.launch
 
 /** 三态路由（swift App 层同构）：needsSetup → 配置表单 / needsLogin → 登录表单 / ready → 账户。 */
@@ -273,8 +271,8 @@ fun LoginScreen(
   }
 }
 
-/** 表单导航目标：id=null 新建，非 null 编辑（fields=预填基准，也是 PATCH diff 的 original）。 */
-internal class ReceiptFormTarget(val id: String?, val fields: ReceiptFormFields)
+/** 表单导航目标：id=null 新建，非 null 编辑（预填/状态全字段面归 Task 4 屏重写承接）。 */
+internal class ReceiptFormTarget(val id: String?)
 
 /** 接样单三态路由（swift ReceiptListView 同构）：列表 → 详情 → 表单（新建/编辑）。 */
 @Composable
@@ -297,7 +295,7 @@ fun ReceiptsScreen(onBack: () -> Unit, store: SessionStore, tokens: TokenHolder)
       ReceiptDetailScreen(
           id = id,
           onBack = { detailId = null },
-          onEdit = { r -> form = ReceiptFormTarget(id, fieldsFrom(r)) },
+          onEdit = { _ -> form = ReceiptFormTarget(id) },
           store = store,
           tokens = tokens,
       )

@@ -6,6 +6,20 @@
 
 ## [Unreleased]
 
+- **接样单表单批 T3：ReceiptFormViewModel 全字段状态机（2026-12-12，SDD 批次）**——旧 5 字段
+  PATCH-diff 版整体退役重写：`ReceiptFormMode`/`ReceiptFormUiState`（17 字段全在 spec 表 +
+  errors/saving/loadFailed）+ `UserIdentity`（receivedBy 真源，`displayName.ifEmpty { username }`
+  空串回退链，禁 `?:`）；默认值（委托日期=今天 clock 可注入假今天/样品来源/检测类别/复验方式=固定
+  首项）+ 选合同预填四联系人（contract 字段非 null 才覆写）+ 换报告名称清三列表 + 必填三键校验
+  （contractId/categoryCode/commissionCode，缺→errors 不打端点）+ 省键提交（可选文本 trim 后空→null
+  由 T1 explicitNulls=false 兜省键；三列表空→null；projectName/clientUnit 取 contractSummary 现值
+  随单落库）+ create 2xx 同屏切 EDIT（receiptId=响应 id）+ loadForEdit GET 单全字段回填（空串委托
+  日期落今天）。网络缝=生成 ReceiptsApi（ReceiptsApiSupport 同形状）+ api/scope 可注入；容错
+  runCatching/fold（ReceiptFormSources 同形）。六测（ReceiptFormViewModelTest 穿生成 ReceiptsApi 真
+  wire，MockEngine 捕 body 钉 JSON 可选键集在场+缺席双面，锚 M03.F01.I03/I02）。屏面：旧 form 件
+  （fieldsFrom/formLabels/valueOf/withValue）删除，ReceiptFormScreen 置编译保位占位（Task 4 单屏分区
+  重写替换），MainActivity ReceiptFormTarget 瘦身去 fields；detekt 定向豁免三条（TooManyFunctions/
+  LongParameterList/UnusedParameter，SDD brief 钉签名+状态机单一职责族，理由随行）。
 - **接样单表单批 T2：三源字典装载+候选过滤纯函数（2026-12-12，SDD 批次）**——新增
   `core/ReceiptFormSources.kt`（`loadReceiptFormSources`：report-names 200 / standards 200 /
   **parameters 1000**——>500 条分页截断坑钉死；每源独立容错 catch→空列表+failed=true，

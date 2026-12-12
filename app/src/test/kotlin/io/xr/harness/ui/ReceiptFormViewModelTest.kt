@@ -1,8 +1,28 @@
 package io.xr.harness.ui
 
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
+import io.ktor.http.headersOf
 import io.xr.harness.Fn
-import io.xr.lab.shared.models.FlowStatus
-import io.xr.lab.shared.models.SampleReceipt
+import io.xr.harness.core.PreferencesStore
+import io.xr.harness.core.ReceiptFormSources
+import io.xr.harness.core.SessionStore
+import io.xr.harness.core.TokenHolder
+import io.xr.harness.core.TokenStoring
+import io.xr.lab.shared.api.ReceiptsApi
+import io.xr.lab.shared.models.Contract
+import io.xr.lab.shared.models.ContractStatus
+import io.xr.lab.shared.models.RetestMode
+import java.time.LocalDate
+import java.util.Collections
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -10,140 +30,414 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * 接样单表单 VM（swift ReceiptFormDetailTests 同构，M03.F01.I02）：必填校验 + create/PATCH diff + save 路由。 网络缝 =
- * 注入挂起闭包，单测不发真网络；PATCH 语义 = 仅携带变更字段。
+ * 接样单表单 VM 全字段状态机测试（spec 2026-12-12 六测：合同预填 / 报告名称清三列表 / 必填校验 / receivedBy 空串回退 / create→edit 同屏流转
+ * / 编辑 loadForEdit 全字段回填）。
+ *
+ * 网络面：MockEngine 注入生成 ReceiptsApi 真 wire（ReceiptWireOmitNullsTest 同形），请求体经 ApiClient 默认
+ * ContentNegotiation（explicitNulls=false）真实序列化后捕获——body 断言走 JSON 解析钉**可选键集**（在场集 + 缺席集一起钉，收口 T1 评审
+ * parked minor 的单字段钉面）。
  */
 class ReceiptFormViewModelTest {
 
-  private fun filledFields(): ReceiptFormFields =
-      ReceiptFormFields(
-          contractId = "c-1",
-          commissionCode = "WT-2026-001",
-          commissionDate = "2026-09-28",
-          categoryCode = "CAT01",
-          receivedBy = "alice",
-          sampleSource = "witness",
-          testCategory = "detected",
-      )
+  private companion object {
+    const val FAKE_TODAY = "2026-12-13"
+    const val FAKE_CLOCK = "http://mock"
 
-  private fun receipt(id: String): SampleReceipt =
-      SampleReceipt(
+    /** SampleReceipt 必填字段最小 200 假体（create/update 响应；断言面在请求 body 与 state）。 */
+    const val RECEIPT_200 =
+        """{"id":"r-new","tenantId":"t-1","contractId":"c-1","commissionCode":"WT-2026-001",""" +
+            """"commissionDate":"$FAKE_TODAY","categoryCode":"RN-1","receivedBy":"alice",""" +
+            """"sampleSource":"施工送检","testCategory":"委托检验","flowStatus":"receiving","flowHistory":[],""" +
+            """"createdAt":"2026-12-13T00:00:00Z","updatedAt":"2026-12-13T00:00:00Z"}"""
+
+    /** 提交用三源（VM 不复拉三源——过滤在屏层用 T2 helpers 完成，sources 随 submit 传入）。 */
+    val EMPTY_SOURCES = ReceiptFormSources(emptyList(), emptyList(), emptyList(), failed = false)
+  }
+
+  /** 捕获请求 path/method/body 的记录行。 */
+  private data class CapturedRequest(val path: String, val method: HttpMethod, val body: String)
+
+  /** 合同 fixture：四联系人可注 null（null 字段不覆写现值的钉面）。 */
+  private fun contract(
+      id: String = "c-1",
+      witness: String = "王五",
+      witnessPhone: String? = "13900000000",
+      inspectionPerson: String? = "李四",
+      inspectionPhone: String? = "13800000000",
+      supervisorUnit: String? = "监理单位甲",
+  ): Contract =
+      Contract(
           id = id,
           tenantId = "t-1",
-          contractId = "c-1",
-          commissionCode = "WT-2026-001",
-          commissionDate = "2026-09-28",
-          categoryCode = "CAT01",
-          receivedBy = "alice",
-          sampleSource = "witness",
-          testCategory = "detected",
-          flowStatus = FlowStatus.receiving,
-          flowHistory = emptyList(),
-          createdAt = "2026-09-28T08:00:00Z",
-          updatedAt = "2026-09-28T08:00:00Z",
+          contractCode = "HT-001",
+          clientUnit = "委托单位甲",
+          projectName = "工程名称甲",
+          constructionUnit = "施工单位甲",
+          witnessUnit = "见证单位甲",
+          witness = witness,
+          status = ContractStatus.active,
+          createdAt = "2026-12-13T00:00:00Z",
+          updatedAt = "2026-12-13T00:00:00Z",
+          supervisorUnit = supervisorUnit,
+          witnessPhone = witnessPhone,
+          inspectionPerson = inspectionPerson,
+          inspectionPhone = inspectionPhone,
       )
 
-  @Test
-  @Fn(["M03.F01.I02"])
-  fun validateRequiresFullRequiredSet() {
-    val vm = ReceiptFormViewModel(fields = ReceiptFormFields())
-    assertFalse(vm.validate(), "全空必填集不过")
-    assertFalse(vm.validationErrors.isEmpty(), "逐项标错")
-    vm.fields = filledFields().copy(contractId = "   ")
-    assertFalse(vm.validate(), "空白视同缺失")
-    vm.fields = filledFields()
-    assertTrue(vm.validate())
-    assertTrue(vm.validationErrors.isEmpty())
-  }
+  private class MemPrefs : PreferencesStore {
+    val map = mutableMapOf<String, String>()
 
-  @Test
-  @Fn(["M03.F01.I02"])
-  fun makeCreateRequestCarriesRequiredSet() {
-    val vm = ReceiptFormViewModel(fields = filledFields())
-    val request = vm.makeCreateRequest()
-    assertEquals("c-1", request.contractId)
-    assertEquals("WT-2026-001", request.commissionCode)
-    assertEquals("2026-09-28", request.commissionDate)
-    assertEquals("CAT01", request.categoryCode)
-    assertEquals("alice", request.receivedBy)
-    assertEquals("witness", request.sampleSource)
-    assertEquals("detected", request.testCategory)
-  }
+    override fun getString(key: String): String? = map[key]
 
-  @Test
-  @Fn(["M03.F01.I02"])
-  fun makeCreateRequestFailsFastWhenInvalid() {
-    val vm = ReceiptFormViewModel(fields = ReceiptFormFields())
-    try {
-      vm.makeCreateRequest()
-      throw AssertionError("期望 ReceiptFormError")
-    } catch (expected: ReceiptFormError) {
-      // fail-fast：非法必填集不打端点
+    override fun putString(key: String, value: String) {
+      map[key] = value
+    }
+
+    override fun remove(key: String) {
+      map.remove(key)
     }
   }
 
+  private class MemTokens : TokenStoring {
+    override fun loadAccess(): String? = null
+
+    override fun loadRefresh(): String? = null
+
+    override fun save(accessToken: String?, refreshToken: String?) {
+      // 测试不发真网络，token 存取不入库（占位实现体）
+    }
+  }
+
+  /** VM 工厂：api 强制走注入 engine 的生成 ReceiptsApi（store/tokens 只喂默认构造路径，测试不触发）。 */
+  private fun newVm(
+      contracts: List<Contract> = listOf(contract()),
+      currentUser: UserIdentity = UserIdentity(username = "alice", displayName = ""),
+      engine: HttpClientEngine? = null,
+      clock: LocalDate = LocalDate.of(2026, 12, 13),
+  ): ReceiptFormViewModel {
+    val api =
+        ReceiptsApi(
+            baseUrl = FAKE_CLOCK,
+            httpClientEngine =
+                engine
+                    ?: MockEngine { _ ->
+                      respond(
+                          content = RECEIPT_200,
+                          status = HttpStatusCode.OK,
+                          headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                      )
+                    },
+        )
+    return ReceiptFormViewModel(
+        store = SessionStore(MemPrefs(), MemTokens()),
+        tokens = TokenHolder(),
+        contracts = contracts,
+        currentUser = currentUser,
+        clock = clock,
+        api = api,
+    )
+  }
+
+  /** 捕获引擎：请求逐条记录（synchronizedList——VM scope 线程与测试线程不同侧），响应一律 200 假体。 */
+  private fun capturingEngine(
+      content: String = RECEIPT_200
+  ): Pair<HttpClientEngine, MutableList<CapturedRequest>> {
+    val captured = Collections.synchronizedList(mutableListOf<CapturedRequest>())
+    val engine: HttpClientEngine = MockEngine { request ->
+      captured.add(
+          CapturedRequest(
+              path = request.url.encodedPath,
+              method = request.method,
+              body = (request.body as? TextContent)?.text ?: "",
+          )
+      )
+      respond(content, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+    }
+    return engine to captured
+  }
+
+  /** 路由引擎：path→body 精确匹配（loadForEdit GET 单），未命中 404。 */
+  private fun routedEngine(routes: Map<String, String>): HttpClientEngine = MockEngine { request ->
+    val body = routes[request.url.encodedPath]
+    respond(
+        content = body ?: """{"code":"NOT_FOUND","message":"no route"}""",
+        status = if (body == null) HttpStatusCode.NotFound else HttpStatusCode.OK,
+        headers = headersOf(HttpHeaders.ContentType, "application/json"),
+    )
+  }
+
+  /** 轮询等待异步段落完成（VM submit/loadForEdit 在内部 scope 上跑，测试侧 deadline 轮询）。 */
+  private fun awaitUntil(timeoutMs: Long = 10_000, cond: () -> Boolean) {
+    val deadline = System.currentTimeMillis() + timeoutMs
+    while (!cond()) {
+      if (System.currentTimeMillis() > deadline) {
+        error("awaitUntil 超时")
+      }
+      Thread.sleep(10)
+    }
+  }
+
+  /** 最小合法填单：选合同 + 选报告名称 + 委托编号。 */
+  private fun fillMinimum(vm: ReceiptFormViewModel) {
+    vm.onContractSelected("c-1")
+    vm.onReportNameSelected("RN-1")
+    vm.onFieldChange("commissionCode", "WT-2026-001")
+  }
+
   @Test
-  @Fn(["M03.F01.I02"])
-  fun makeUpdateRequestCarriesOnlyChangedFields() {
-    val original = filledFields()
-    val changed = original.copy(receivedBy = "bob", sampleSource = "supplied")
-    val vm = ReceiptFormViewModel(fields = changed)
-    val request = vm.makeUpdateRequest(original = original)
-    assertEquals("bob", request.receivedBy, "变更字段必须携带")
-    assertEquals("supplied", request.sampleSource)
-    assertNull(request.contractId, "未变更字段不许携带（PATCH 语义）")
-    assertNull(request.commissionCode)
-    assertNull(request.categoryCode)
-    assertNull(request.testCategory)
+  @Fn(["M03.F01.I03"])
+  fun `contract prefill 覆写四联系人——null 字段不覆写现值`() {
+    val contracts =
+        listOf(
+            contract(id = "c-full"),
+            contract(
+                id = "c-sparse",
+                witnessPhone = null,
+                inspectionPerson = null,
+                inspectionPhone = null,
+            ),
+        )
+    val vm = newVm(contracts = contracts)
+    vm.onContractSelected("c-full")
+    var s = vm.state.value
+    assertEquals("c-full", s.contractId)
+    assertEquals("王五", s.witness, "见证人覆写")
+    assertEquals("13900000000", s.witnessPhone, "见证人电话覆写")
+    assertEquals("李四", s.inspector, "contract.inspectionPerson → 送检人")
+    assertEquals("13800000000", s.inspectorPhone, "contract.inspectionPhone → 送检人电话")
+    assertEquals("c-full", s.contractSummary?.id, "contractSummary 带出选中合同")
+
+    // 手改送检人后换选 null 字段合同：null 不覆写现值，非 null 覆写
+    vm.onFieldChange("inspector", "手改人")
+    vm.onContractSelected("c-sparse")
+    s = vm.state.value
+    assertEquals("c-sparse", s.contractId)
+    assertEquals("手改人", s.inspector, "contract.inspectionPerson=null 不覆写现值")
+    assertEquals("13800000000", s.inspectorPhone, "contract.inspectionPhone=null 不清现值")
+    assertEquals("王五", s.witness, "非 null 见证人照常覆写")
+    assertEquals("13900000000", s.witnessPhone, "非 null 见证人电话照常覆写")
+    assertNull(s.contractSummary?.inspectionPerson)
+  }
+
+  @Test
+  @Fn(["M03.F01.I03"])
+  fun `reportName 变更清空三列表`() {
+    val vm = newVm()
+    vm.onReportNameSelected("RN-1")
+    vm.onToggleBasis("JUDGMENT", "GB-1")
+    vm.onToggleBasis("JUDGMENT", "GB-2")
+    vm.onToggleBasis("TESTING", "GB-3")
+    vm.onToggleParameter("P-1")
+    var s = vm.state.value
+    assertEquals(listOf("GB-1", "GB-2"), s.judgmentBasis, "前置：判定依据已勾两依据")
+    assertEquals(listOf("GB-3"), s.testingBasis, "前置：检测依据已勾")
+    assertEquals(listOf("P-1"), s.testParameters, "前置：参数已勾一")
+
+    vm.onReportNameSelected("RN-2")
+    s = vm.state.value
+    assertEquals("RN-2", s.categoryCode)
+    assertTrue(s.judgmentBasis.isEmpty(), "判定依据清空")
+    assertTrue(s.testingBasis.isEmpty(), "检测依据清空")
+    assertTrue(s.testParameters.isEmpty(), "检测参数清空")
+  }
+
+  @Test
+  @Fn(["M03.F01.I03"])
+  fun `required validation——三必填缺 errors 齐且不发起请求`() {
+    val (engine, captured) = capturingEngine()
+    val vm = newVm(engine = engine)
+    var done: ReceiptFormUiState? = null
+    vm.submit(EMPTY_SOURCES) { done = it }
+    assertEquals(
+        setOf("contractId", "categoryCode", "commissionCode"),
+        done?.errors,
+        "三必填全空→errors 三键齐",
+    )
+    assertFalse(done!!.saving)
+    assertTrue(captured.isEmpty(), "校验失败不许打端点")
+    assertEquals(done?.errors, vm.state.value.errors, "errors 同步进 state")
+
+    // 单缺 contractId/categoryCode：errors 只含两键，仍不打端点
+    val vm2 = newVm(engine = capturingEngine().first)
+    vm2.onFieldChange("commissionCode", "WT-2026-001")
+    var done2: ReceiptFormUiState? = null
+    vm2.submit(EMPTY_SOURCES) { done2 = it }
+    assertEquals(setOf("contractId", "categoryCode"), done2?.errors, "已填键不再标错")
+    assertTrue(captured.isEmpty())
+  }
+
+  @Test
+  @Fn(["M03.F01.I03"])
+  fun `receivedBy fallback——displayName 空串回退 username 且可选键集按省键钉死`() {
+    val (engine, captured) = capturingEngine()
+    val vm =
+        newVm(engine = engine, currentUser = UserIdentity(username = "alice", displayName = ""))
+    fillMinimum(vm)
+    vm.onToggleParameter("P-1") // 一列表非空：在场集里多一员
+    var done: ReceiptFormUiState? = null
+    vm.submit(EMPTY_SOURCES) { done = it }
+    awaitUntil { done != null }
+
+    val body = Json.parseToJsonElement(captured.single().body).jsonObject
+    assertEquals(
+        "alice",
+        body["receivedBy"]?.jsonPrimitive?.content,
+        "displayName 空串必须回退 username（ifEmpty 链，禁 ?:）",
+    )
+    assertEquals("WT-2026-001", body["commissionCode"]?.jsonPrimitive?.content, "委托编号 trim")
+    // 可选键集断言（控制器裁定：键集钉死，不单钉一个字段）
+    val expectedPresent =
+        setOf(
+            "commissionCode",
+            "commissionDate",
+            "categoryCode",
+            "contractId",
+            "receivedBy",
+            "sampleSource",
+            "testCategory",
+            "retestMode",
+            "projectName",
+            "clientUnit",
+            "supervisorUnit",
+            "constructionUnit",
+            "witnessUnit",
+            "witness",
+            "witnessPhone",
+            "inspector",
+            "inspectorPhone",
+            "testParameters",
+        )
+    val expectedAbsent =
+        setOf(
+            "buildingUnit",
+            "samplingLocation",
+            "remark",
+            "judgmentBasis",
+            "testingBasis",
+            "commissionRegisterCode",
+            "commissionRegisterDate",
+            "testEnvironment",
+            "mainEquipment",
+            "testOperator",
+            "testStartDate",
+            "testEndDate",
+            "originalRecordNo",
+        )
+    assertTrue(
+        body.keys.containsAll(expectedPresent),
+        "在场键缺失：${expectedPresent - body.keys}",
+    )
+    assertTrue(
+        body.keys.none { it in expectedAbsent },
+        "空可选键必须省键（explicitNulls=false 兜底面）：${body.keys intersect expectedAbsent}",
+    )
+
+    // displayName 非空 → 覆写为显示名
+    val (engine2, captured2) = capturingEngine()
+    val vm2 =
+        newVm(
+            engine = engine2,
+            currentUser = UserIdentity(username = "alice", displayName = "张三"),
+        )
+    fillMinimum(vm2)
+    var done2: ReceiptFormUiState? = null
+    vm2.submit(EMPTY_SOURCES) { done2 = it }
+    awaitUntil { done2 != null }
+    val body2 = Json.parseToJsonElement(captured2.single().body).jsonObject
+    assertEquals(
+        "张三",
+        body2["receivedBy"]?.jsonPrimitive?.content,
+        "displayName 非空直接用显示名",
+    )
+  }
+
+  @Test
+  @Fn(["M03.F01.I03"])
+  fun `create 2xx → 同屏切 EDIT 且 receiptId=响应 id`() {
+    val (engine, captured) = capturingEngine(content = RECEIPT_200)
+    val vm = newVm(engine = engine)
+    fillMinimum(vm)
+    var done: ReceiptFormUiState? = null
+    vm.submit(EMPTY_SOURCES) { done = it }
+    awaitUntil { done != null }
+
+    val s = done!!
+    assertEquals(ReceiptFormMode.EDIT, s.mode, "create 成功同屏流转编辑态（不导航）")
+    assertEquals("r-new", s.receiptId, "receiptId=响应 id")
+    assertFalse(s.saving)
+    assertTrue(vm.state.value.mode == ReceiptFormMode.EDIT, "state 同步流转")
+    val req = captured.single()
+    assertEquals(HttpMethod.Post, req.method, "create 走 POST")
+    assertEquals("/api/receipts", req.path)
+    // body 键集二次钉面（控制器裁定）：最小单面下三列表与空可选全省键
+    val body = Json.parseToJsonElement(req.body).jsonObject
+    val absent =
+        setOf(
+            "samplingLocation",
+            "remark",
+            "judgmentBasis",
+            "testingBasis",
+            "testParameters",
+            "commissionRegisterCode",
+            "testEnvironment",
+            "mainEquipment",
+            "testOperator",
+            "testStartDate",
+            "testEndDate",
+            "originalRecordNo",
+        )
+    assertTrue(body.keys.none { it in absent }, "create body 空可选键全省：${body.keys intersect absent}")
   }
 
   @Test
   @Fn(["M03.F01.I02"])
-  fun updateWithClearedRequiredFieldFailsValidation() {
-    // 必填集在编辑态同样成立：清空必填不是合法 PATCH
-    val vm = ReceiptFormViewModel(fields = filledFields().copy(sampleSource = "  "))
-    assertFalse(vm.validate())
-    try {
-      vm.makeUpdateRequest(original = filledFields())
-      throw AssertionError("期望 ReceiptFormError")
-    } catch (expected: ReceiptFormError) {}
+  fun `edit loadForEdit 17 字段回填——commissionDate 空串落今天`() {
+    val editJson = { date: String ->
+      """{"id":"r-1","tenantId":"t-1","contractId":"c-1","commissionCode":"WT-2026-010",""" +
+          """"commissionDate":"$date","categoryCode":"RN-1","receivedBy":"alice",""" +
+          """"sampleSource":"现场抽样","testCategory":"见证取样","flowStatus":"receiving","flowHistory":[],""" +
+          """"createdAt":"2026-12-13T00:00:00Z","updatedAt":"2026-12-13T00:00:00Z",""" +
+          """"projectName":"工程名称甲","clientUnit":"委托单位甲","samplingLocation":"工地现场",""" +
+          """"witness":"王五","witnessPhone":"13900000000","inspector":"李四","inspectorPhone":"13800000000",""" +
+          """"retestMode":"double","remark":"加急","judgmentBasis":["GB-1","GB-2"],""" +
+          """"testingBasis":["GB-3"],"testParameters":["P-1","P-2"]}"""
+    }
+    val vm =
+        newVm(
+            engine = routedEngine(mapOf("/api/receipts/r-1" to editJson("2026-01-05"))),
+        )
+    vm.loadForEdit("r-1")
+    awaitUntil { vm.state.value.receiptId != null }
+    val s = vm.state.value
+    assertEquals(ReceiptFormMode.EDIT, s.mode)
+    assertEquals("r-1", s.receiptId)
+    assertEquals("c-1", s.contractId)
+    assertEquals("RN-1", s.categoryCode, "报告名称回填")
+    assertEquals("WT-2026-010", s.commissionCode)
+    assertEquals("2026-01-05", s.commissionDate)
+    assertEquals("现场抽样", s.sampleSource)
+    assertEquals("见证取样", s.testCategory)
+    assertEquals(RetestMode.double, s.retestMode)
+    assertEquals("工地现场", s.samplingLocation)
+    assertEquals("王五", s.witness)
+    assertEquals("13900000000", s.witnessPhone)
+    assertEquals("李四", s.inspector)
+    assertEquals("13800000000", s.inspectorPhone)
+    assertEquals(listOf("GB-1", "GB-2"), s.judgmentBasis)
+    assertEquals(listOf("GB-3"), s.testingBasis)
+    assertEquals(listOf("P-1", "P-2"), s.testParameters)
+    assertEquals("加急", s.remark)
+    assertEquals("c-1", s.contractSummary?.id, "contractSummary 从合同列表按 contractId 带出")
+    assertFalse(s.loadFailed)
+
+    // commissionDate 空串 → 注入假时钟今天
+    val vm2 =
+        newVm(
+            engine = routedEngine(mapOf("/api/receipts/r-1" to editJson(""))),
+            clock = LocalDate.of(2026, 12, 13),
+        )
+    vm2.loadForEdit("r-1")
+    awaitUntil { vm2.state.value.receiptId != null }
+    assertEquals(FAKE_TODAY, vm2.state.value.commissionDate, "空串委托日期落今天（假时钟）")
   }
-
-  @Test
-  @Fn(["M03.F01.I02"])
-  fun saveRoutesCreateOrUpdateByPresenceOfID() =
-      kotlinx.coroutines.runBlocking {
-        val calls = mutableListOf<Triple<String?, Boolean, Boolean>>()
-        val vm =
-            ReceiptFormViewModel(fields = filledFields()) { id, create, update ->
-              calls.add(Triple(id, create != null, update != null))
-              receipt(id ?: "r-new")
-            }
-        vm.save(id = null, original = null)
-        vm.save(id = "r-1", original = filledFields())
-        assertEquals(2, calls.size)
-        assertNull(calls[0].first)
-        assertTrue(calls[0].second, "无 id → create 请求")
-        assertFalse(calls[0].third)
-        assertEquals("r-1", calls[1].first)
-        assertTrue(calls[1].third, "有 id → update（PATCH）请求")
-        assertFalse(calls[1].second)
-      }
-
-  @Test
-  @Fn(["M03.F01.I02"])
-  fun saveFailsFastOnInvalidFieldsWithoutCallingEndpoint() =
-      kotlinx.coroutines.runBlocking {
-        var called = false
-        val vm =
-            ReceiptFormViewModel(fields = ReceiptFormFields()) { _, _, _ ->
-              called = true
-              receipt("r-x")
-            }
-        try {
-          vm.save(id = null, original = null)
-          throw AssertionError("非法必填集必须抛 ReceiptFormError")
-        } catch (expected: ReceiptFormError) {}
-        assertFalse(called, "校验失败不许打到端点")
-      }
 }

@@ -3,11 +3,11 @@ build:
 complexity:
   TooManyFunctions:
     active: true
-    excludes: ['**/HarnessTraceListener.kt', '**/src/test/**/*.kt', '**/core/ReportTemplate.kt', '**/core/ReportTemplateSeed.kt'] # porter 类职责单一豁免同前；测试类多 @Test 方法即形态本身（逐测一行为一断言），测试类豁免 2026-10-19 会话持久化切片；报告链 T2/T3 装配+seed 函数集=canonical reportTemplateData/reportTemplateSeed 单文件同构（2026-12-11 定向豁免）
+    excludes: ['**/HarnessTraceListener.kt', '**/src/test/**/*.kt', '**/core/ReportTemplate.kt', '**/core/ReportTemplateSeed.kt', '**/ui/ReceiptFormViewModel.kt'] # porter 类职责单一豁免同前；测试类多 @Test 方法即形态本身（逐测一行为一断言），测试类豁免 2026-10-19 会话持久化切片；报告链 T2/T3 装配+seed 函数集=canonical reportTemplateData/reportTemplateSeed 单文件同构（2026-12-11 定向豁免）；接样单表单 VM 15 函数=spec 2026-12-12 钉面（17 字段状态机/合同预填/三列表 toggle/必填校验/提交/回填/request 构造单一职责族）（2026-12-12 接样单表单批 T3 定向豁免）
   LongMethod:
     excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt', '**/ReportScreens.kt'] # 前六 glob=detekt 默认 test 排除，部分覆盖会 clobber 故逐条随行；报告链 T3 assembleConcreteReport/resolveSource=react canonical 位级移植面，拆函数破坏 canonical 对齐与评审 diff（2026-12-11 定向豁免）；报告链 T6 队列屏 PDF 预览 overlay 早退路由段=ReceiptDetailScreen showPreview 先例形状整段移植，拆出反碎路由语义（2026-12-11 定向豁免）
   LongParameterList:
-    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt', '**/ui/ReportPdfPreviewViewModel.kt', '**/ReportPdfPreviewScreen.kt', '**/ReadyNav.kt'] # 默认 test 排除随行；报告链 T3 resolveSource/flattenForDocx 六参=SDD brief 钉签名（Task 4/5 消费，TS 逐字同形）；报告链 T5 VM 七缝+manifestsLoad 八参=SDD brief 钉签名（2026-12-11 定向豁免）；报告链 T6 预览屏六参=isProdBuild 增一 brief 钉签名、ReadyNav 载体对象七→八字段同增（2026-12-11 定向豁免）
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt', '**/ui/ReportPdfPreviewViewModel.kt', '**/ReportPdfPreviewScreen.kt', '**/ReadyNav.kt', '**/ui/ReceiptFormViewModel.kt'] # 默认 test 排除随行；报告链 T3 resolveSource/flattenForDocx 六参=SDD brief 钉签名（Task 4/5 消费，TS 逐字同形）；报告链 T5 VM 七缝+manifestsLoad 八参=SDD brief 钉签名（2026-12-11 定向豁免）；报告链 T6 预览屏六参=isProdBuild 增一 brief 钉签名、ReadyNav 载体对象七→八字段同增（2026-12-11 定向豁免）；接样单表单 VM 七参=SDD brief 钉签名五参（store/tokens/contracts/currentUser/clock）+ api/scope 测试缝（2026-12-12 接样单表单批 T3 定向豁免）
   CyclomaticComplexMethod:
     excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt', '**/core/ReportTemplateSeed.kt'] # 默认 test 排除随行；报告链 T2/T3 jsNum/resolveSource 分支树=JS 语义逐字移植，分支即正典本身（2026-12-11 定向豁免）
   ComplexCondition:
@@ -17,7 +17,7 @@ naming:
     ignoreAnnotated: ['Composable'] # Compose 官方惯例：UI 组件函数 PascalCase（AOSP/Compose 指南），定向豁免 2026-10-19 登录切片
 style:
   UnusedParameter:
-    excludes: ['**/app/PrintWire.kt'] # 报告链 T4 printApi(store, tokens, isProdBuild)=SDD brief 钉签名——print 基址独立解析（设计 D6.2），store 仅占家族 seam 调用面形状（2026-12-11 定向豁免）
+    excludes: ['**/app/PrintWire.kt', '**/ui/ReceiptFormViewModel.kt'] # 报告链 T4 printApi(store, tokens, isProdBuild)=SDD brief 钉签名——print 基址独立解析（设计 D6.2），store 仅占家族 seam 调用面形状（2026-12-11 定向豁免）；接样单表单 submit(sources)=SDD brief 钉签名——三源由屏层 T2 装载传入，VM 不复拉（2026-12-12 接样单表单批 T3 定向豁免）
   MagicNumber:
     excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt', '**/core/ReportTemplateSeed.kt', '**/core/StableHash.kt'] # 默认 test 排除随行；报告链 T2/T3 Unicode 码位区间（displayWidth 宽字符判定）与 JS 数值字面量（哈希乘子/区间/.toFixed 位级钉数）=移植本体，提常量反伤 canonical 对齐（2026-12-11 定向豁免）
   ReturnCount:
