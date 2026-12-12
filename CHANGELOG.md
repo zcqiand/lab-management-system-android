@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+- **接样单表单批 T1：生成区省键编码（2026-12-12，SDD 批次）**——`scripts/gen-shared.sh`
+  后处理 #3/#4 Json 字面量统一加 `explicitNulls = false`（spec 2026-12-12 提交规则二次裁定
+  「以 nextjs 为主」：接样单可选文本空→省键→后端保持旧值，与显式 `"key":null`=清空区分），
+  新增条件补丁给含 `explicitNulls` 的生成文件插 `@file:OptIn(ExperimentalSerializationApi::class)`；
+  regen 产物=ApiClient.kt 三行 diff，`ReceiptWireOmitNullsTest`（锚 M03.F01.I04）穿生成
+  ReceiptsApi 真 wire（MockEngine）钉省键语义。注：该测试在补丁前后均绿——现行 wire 已省键
+  （kotlinx Json encodeDefaults 默认 false，nullable 字段缺省值全 `= null` 不上 wire），
+  本补丁为全家族统一钉面与后续表单批兜底，详见批报告红先偏差记录。
 - **401 语义批 android 侧收官（2026-12-12，SDD 批次 T4）——D1 401 分流 + D2 单飞
   refresh 链（手解 Send 钩子载体，裸 401 即刷）+ D3 onUnauthorized 接线 +
   D4 矩阵，trace/gate 全绿 + live 回归通过**（commits `d09c92c`→`38626f2`，T1-T3）：

@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+
 package io.xr.lab.shared.infrastructure
 
 
@@ -34,7 +36,7 @@ open class ApiClient(
 
     private val clientConfig: (HttpClientConfig<*>) -> Unit by lazy {
         {
-            it.install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true; serializersModule = BigDecimalJsonSupport.module }) }
+            it.install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true; serializersModule = BigDecimalJsonSupport.module; explicitNulls = false }) }
             httpClientConfig?.invoke(it)
         }
     }

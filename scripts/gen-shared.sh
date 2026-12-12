@@ -75,6 +75,11 @@ rm -rf "$SHARED_PKG"
 #      （模拟器实锤，截图 _work/pdf-preview-live/）。serializer 本体是 checked-in 模板
 #      scripts/gen-shared-support/BigDecimalJsonSupport.kt（生成区支撑件，单源在 scripts/），
 #      本后处理复制进 infrastructure/ 并给 ApiClient.kt 的 Json 注 serializersModule。
+#   5) explicitNulls=false（2026-12-12 接样单表单批，spec docs/superpowers/specs/
+#      2026-12-12-android-receipt-form-design.md 提交规则二次裁定「以 nextjs 为主」：
+#      接样单可选文本空→省键（键不出现）→后端保持旧值，与显式 "key":null（后端语义=清空）
+#      不同）——生成 client Json 字面量统一 explicitNulls=false；它是实验态 API，含它的
+#      文件由条件补丁给 @file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)。
 find "$GEN_SHARED" -name '*.kt' -print0 | python -c '
 import sys, re
 for path in sys.stdin.buffer.read().split(b"\0"):
@@ -91,7 +96,7 @@ for path in sys.stdin.buffer.read().split(b"\0"):
     text = re.sub(r"^    (\"\")([,;]?)$", r"    EMPTY(\"\")\1", text, flags=re.M)
     if re.search(r"install\(ContentNegotiation\) \{\s*\}", text):
         text = re.sub(r"install\(ContentNegotiation\) \{\s*\}",
-                      "install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }", text)
+                      "install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true; explicitNulls = false }) }", text)
         text = text.replace(
             "import io.ktor.client.plugins.contentnegotiation.ContentNegotiation",
             "import io.ktor.client.plugins.contentnegotiation.ContentNegotiation\n"
@@ -100,9 +105,13 @@ for path in sys.stdin.buffer.read().split(b"\0"):
         )
     if p.endswith("infrastructure/ApiClient.kt") and "BigDecimalJsonSupport.module" not in text:
         text = text.replace(
-            "Json { ignoreUnknownKeys = true }",
-            "Json { ignoreUnknownKeys = true; serializersModule = BigDecimalJsonSupport.module }",
+            "Json { ignoreUnknownKeys = true; explicitNulls = false }",
+            "Json { ignoreUnknownKeys = true; serializersModule = BigDecimalJsonSupport.module; explicitNulls = false }",
         )
+    if "explicitNulls" in text and "ExperimentalSerializationApi" not in text:
+        text = re.sub(r"^(package .*)$",
+                      "@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)\n\n\\1",
+                      text, count=1, flags=re.M)
     if text != orig:
         with open(p, "w", encoding="utf-8", newline="") as f:
             f.write(text)
