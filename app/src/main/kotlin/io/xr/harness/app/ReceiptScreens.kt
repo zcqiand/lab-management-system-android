@@ -67,6 +67,7 @@ import io.xr.harness.ui.ReceiptDetailViewModel
 import io.xr.harness.ui.ReceiptFormMode
 import io.xr.harness.ui.ReceiptFormUiState
 import io.xr.harness.ui.ReceiptFormViewModel
+import io.xr.harness.ui.SampleManagerViewModel
 import io.xr.harness.ui.UserIdentity
 import io.xr.lab.shared.api.ContractsApi
 import io.xr.lab.shared.api.InspectionDictionaryApi
@@ -136,7 +137,6 @@ internal fun ReceiptFormScreen(
     onDismiss: () -> Unit,
     store: SessionStore,
     tokens: TokenHolder,
-    sampleSection: @Composable () -> Unit = {},
 ) {
   var contracts by remember { mutableStateOf<List<Contract>?>(null) }
   LaunchedEffect(Unit) {
@@ -155,19 +155,12 @@ internal fun ReceiptFormScreen(
     return
   }
   val vm =
-      remember(loadedContracts) {
-        ReceiptFormViewModel(
-            store = store,
-            tokens = tokens,
-            contracts = loadedContracts,
-            currentUser =
-                UserIdentity(
-                    username = user?.username ?: store.username.orEmpty(),
-                    // displayName 允许空串——receivedBy 走 VM 内 ifEmpty 回退链（禁 ?: 兜空串坑）
-                    displayName = user?.displayName.orEmpty(),
-                ),
-        )
-      }
+      rememberReceiptFormViewModel(
+          store = store,
+          tokens = tokens,
+          user = user,
+          contracts = loadedContracts,
+      )
   val reportNamesClient = remember { formReportNamesApi(store, tokens, isProdBuild) }
   val dictionaryClient = remember { formDictionaryApi(store, tokens, isProdBuild) }
   var sources by remember { mutableStateOf<ReceiptFormSources?>(null) }
@@ -183,6 +176,12 @@ internal fun ReceiptFormScreen(
   }
   LaunchedEffect(vm) { target.id?.let { vm.loadForEdit(it) } }
 
+  // 样品管理分区（T6 实装 T4 槽位）：receipt 本体补拉+VM 构造收进 rememberSampleReceipt/SampleSectionSlot
+  // （样品 VM 需 receipt 本体——id+commissionCode 编号前缀真源；表单 VM 只留 receiptId）。
+  val formState by vm.state.collectAsState()
+  val sampleReceipt =
+      rememberSampleReceipt(store = store, tokens = tokens, receiptId = formState.receiptId)
+
   ReceiptFormBody(
       vm = vm,
       contracts = loadedContracts,
@@ -190,7 +189,73 @@ internal fun ReceiptFormScreen(
       reportNamesClient = reportNamesClient,
       dictionaryClient = dictionaryClient,
       onDismiss = onDismiss,
-      sampleSection = sampleSection,
+      sampleSection = {
+        val r = sampleReceipt
+        if (r != null) {
+          SampleSectionSlot(store = store, tokens = tokens, receipt = r)
+        }
+      },
+  )
+}
+
+/** 表单 VM 构造（合同装载完成后按 contracts remember）；identity 空值回退链注释见函数体。 */
+@Composable
+private fun rememberReceiptFormViewModel(
+    store: SessionStore,
+    tokens: TokenHolder,
+    user: WhoamiUser?,
+    contracts: List<Contract>,
+): ReceiptFormViewModel =
+    remember(contracts) {
+      ReceiptFormViewModel(
+          store = store,
+          tokens = tokens,
+          contracts = contracts,
+          currentUser =
+              UserIdentity(
+                  username = user?.username ?: store.username.orEmpty(),
+                  // displayName 允许空串——receivedBy 走 VM 内 ifEmpty 回退链（禁 ?: 兜空串坑）
+                  displayName = user?.displayName.orEmpty(),
+              ),
+      )
+    }
+
+/**
+ * EDIT 态按 receiptId 补拉 receipt 本体（样品 VM 构造需 id+commissionCode 编号前缀真源；表单 VM 只留 receiptId）。EDIT
+ * 态（loadForEdit 成功或 create 同屏切 EDIT）id 到位时拉一次，已拉到同 id 不重拉； 补拉失败→保持 null=分区不渲染，表单主流程不受影响（额外 GET
+ * 记录在案，T3 VM 未动）。
+ */
+@Composable
+private fun rememberSampleReceipt(
+    store: SessionStore,
+    tokens: TokenHolder,
+    receiptId: String?,
+): SampleReceipt? {
+  var sampleReceipt by remember { mutableStateOf<SampleReceipt?>(null) }
+  LaunchedEffect(receiptId) {
+    val id = receiptId ?: return@LaunchedEffect
+    if (sampleReceipt?.id == id) {
+      return@LaunchedEffect
+    }
+    runCatching { receiptsApi(store, tokens).receiptsGetReceipt(id) }
+        .fold(
+            onSuccess = { resp ->
+              requireOk(resp)
+              sampleReceipt = resp.body()
+            },
+            onFailure = { e -> if (e is CancellationException) throw e },
+        )
+  }
+  return sampleReceipt
+}
+
+/** 分区槽内容（T6）：按 receipt id remember VM（重进编辑换单不串 VM；SampleManagerSection 自行 reload）。 */
+@Composable
+private fun SampleSectionSlot(store: SessionStore, tokens: TokenHolder, receipt: SampleReceipt) {
+  SampleManagerSection(
+      remember(receipt.id) {
+        SampleManagerViewModel(store = store, tokens = tokens, receipt = receipt)
+      },
   )
 }
 
@@ -300,7 +365,7 @@ private fun ReceiptFormBody(
   }
 }
 
-/** 四可折叠分区滚动列（rememberSaveable 展开态；编辑态追加样品管理槽位）。 */
+/** 四可折叠分区滚动列（rememberSaveable 展开态；编辑态追加样品管理分区——T6 SampleManagerSection 实装）。 */
 @Composable
 private fun FormScrollSections(
     vm: ReceiptFormViewModel,

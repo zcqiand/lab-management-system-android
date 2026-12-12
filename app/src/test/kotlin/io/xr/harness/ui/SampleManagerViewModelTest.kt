@@ -366,7 +366,7 @@ class SampleManagerViewModelTest {
 
     val vm = newVm(api.engine())
     var done = false
-    vm.save(form(supplyUnit = ""), ext = mapOf("cure" to "自然养护"), editingId = null) { done = true }
+    vm.save(form(supplyUnit = ""), ext = mapOf("cure" to "自然养护"), editingId = null) { done = it }
     awaitUntil { done }
 
     val body = Json.parseToJsonElement(api.bodyOf(HttpMethod.Post, "/api/samples")).jsonObject
@@ -400,7 +400,7 @@ class SampleManagerViewModelTest {
         ext = emptyMap(),
         editingId = "s-1",
     ) {
-      done = true
+      done = it
     }
     awaitUntil { done }
 
@@ -418,9 +418,9 @@ class SampleManagerViewModelTest {
     api.on(HttpMethod.Post, "/api/samples", bodies = arrayOf(sampleJson("s-1", "WT-1-S1")))
 
     val vm = newVm(api.engine())
-    var done = false
-    vm.save(form(sampleCode = "   "), ext = emptyMap(), editingId = null) { done = true }
-    assertTrue(done, "必填缺同步回调（web 保存钮 disabled 同构）")
+    var called = false
+    vm.save(form(sampleCode = "   "), ext = emptyMap(), editingId = null) { called = true }
+    assertTrue(called, "必填缺同步回调（web 保存钮 disabled 同构；onResult(false) 失败可视由 T6 消费）")
     assertThrows(IndexOutOfBoundsException::class.java) {
       api.bodyOf(HttpMethod.Post, "/api/samples")
     }
@@ -443,7 +443,7 @@ class SampleManagerViewModelTest {
     awaitUntil { vm.samples.value.size == 1 }
 
     var done = false
-    vm.delete("s-1") { done = true }
+    vm.delete("s-1") { done = it }
     awaitUntil { done }
     assertTrue(vm.samples.value.isEmpty(), "delete 204→samples 刷新为空（onDone 前完成）")
   }

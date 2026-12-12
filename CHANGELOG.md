@@ -6,6 +6,24 @@
 
 ## [Unreleased]
 
+- **接样单表单批 T6：样品管理分区+底部弹窗编辑器（2026-12-13，SDD 批次，跨任务触 T5 件）**——
+  新增 `app/SampleManagerSection.kt`（分区：标题「样品管理 — {commissionCode}」+报告类别副行+
+  「新建样品」钮+样品卡片（sampleCode 主行+名称/型号/规格/等级摘要副行，缺失「—」；空态
+  「暂无样品，请新建」；删除挂卡片级 AlertDialog 确认，文案 web ConfirmModal 同文））与
+  `app/SampleEditorSheet.kt`（ModalBottomSheet 编辑器：14 字段单列滚动+扩展属性段——四码表
+  型号/规格/等级/牌号 ExposedDropdownMenuBox **可输自由值**（回显值不在选项集→追加显示不静默
+  丢值；loading 行内门控）、进场/取（制）样日期 DatePickerDialog（UTC 取日防翻时区）、ext 由
+  interfaceFields schema 驱动（select+options→下拉含「—」清值项，其余文本；defaultValue 仅新建
+  预填）、编号自动预填可改、sampleCode 空白→内联红字+保存钮禁（唯一必填）、saving 禁连点）。
+  T4 槽位实装：`ReceiptFormScreen` 按 `formState.receiptId` 补拉 receipt 本体（样品 VM 需
+  id+commissionCode 编号前缀真源；补拉失败→分区不渲染不碰主流程；额外 GET 记录在案）。
+  **跨任务触 T5（控制器裁定授权）**：`SampleManagerViewModel.save/delete` 回调 `onDone()` 加宽为
+  `onResult(Boolean)`（false=网络失败/save 含 sampleCode 空白早退）——失败可视依赖，原形状对
+  调用方不可辨；T5 测试调用点机械随改（无红先要求）。UI 无单测（布局面 T7 live 验收；
+  VM 逻辑 T5 已钉）。detekt 真修不豁免：编辑器面按「同 package 拆文件」拆
+  SampleEditorSheet.kt（文件级计数各算各）+长函数拆 SampleMetaFields/SampleEditorActions/
+  rememberSampleReceipt/rememberReceiptFormViewModel。四门 compileDebugKotlin/ktfmtCheck/
+  detekt/testDebugUnitTest 全绿（160 测 0 失败）。家族回放清单：无跨仓面，本仓闭环。
 - **接样单表单批 T5：样品 schema 解析器+SampleManagerViewModel（2026-12-12，SDD 批次）**——
   新增 `core/SampleFormSchema.kt`（`SampleSchemaField` + `parseSampleFormSchema`：镜像 web
   `parseFormSchema` 字段子集——root.fields 数组、field/label 非空串才收、8 FIELD_TYPES 白名单、

@@ -85,7 +85,9 @@ internal fun sampleManagerApis(store: SessionStore, tokens: TokenHolder): Sample
 /**
  * 样品管理 VM（spec 2026-12-12「样品管理分区」，逐表单镜像 nextjs SampleManagerModal 正典）。
  *
- * - reload/delete/save 成功路径都经 refreshSamples 刷新 samples（onDone 在刷新完成后回调——屏层 await done 即可断言刷新）。
+ * - reload/delete/save 成功路径都经 refreshSamples 刷新 samples（onResult 在刷新完成后回调——屏层 await 回调即可断言刷新）。
+ * - delete/save 回调 `onResult(Boolean)`：true=成功；false=网络失败（save 还含 sampleCode 空白早退）——T6 失败可视红条依赖，
+ *   禁静默（2026-12-13 控制器裁定：原 `onDone()` 形状 save/delete 失败对调用方不可辨）。
  * - nextSampleCode=`${receipt.commissionCode}-S${已有数+1}`（自动预填，可手改，纯计数不网络）。
  * - dictOptions(reportNameCode)：四码表各 200 + object links；**links 拉取失败→退化全量不过滤；成功空集→空选项如实呈现**
  *   （2026-12-12 用户裁定，仅属样品四码表；依据 role links 的纯过滤裁定是另一面，勿混）。同一 reportNameCode 只拉一次。
@@ -178,15 +180,18 @@ class SampleManagerViewModel(
     return _dictOptions.asStateFlow()
   }
 
-  /** 保存样品（editingId=null→create，否则 update）；body 原样发，成功后刷新样品列表再回调。 */
+  /**
+   * 保存样品（editingId=null→create，否则 update）；body 原样发，成功后刷新样品列表再回调 onResult(true)。 sampleCode trim
+   * 后空白→不发起请求直接回调 onResult(false)（web 保存钮 disabled 同构）；网络失败→onResult(false)（T6 失败可视）。
+   */
   fun save(
       form: SampleFormValues,
       ext: Map<String, String>,
       editingId: String?,
-      onDone: () -> Unit,
+      onResult: (Boolean) -> Unit,
   ) {
     if (form.sampleCode.trim().isEmpty()) {
-      onDone()
+      onResult(false)
       return
     }
     scope.launch {
@@ -202,18 +207,18 @@ class SampleManagerViewModel(
           .fold(
               onSuccess = {
                 refreshSamples()
-                onDone()
+                onResult(true)
               },
               onFailure = { e ->
                 if (e is CancellationException) throw e
-                onDone()
+                onResult(false)
               },
           )
     }
   }
 
-  /** 删除样品（无确认逻辑——确认在 UI 层）；成功后刷新样品列表再回调，失败直接回调。 */
-  fun delete(id: String, onDone: () -> Unit) {
+  /** 删除样品（无确认逻辑——确认在 UI 层）；成功后刷新样品列表再回调 onResult(true)，失败回调 onResult(false)。 */
+  fun delete(id: String, onResult: (Boolean) -> Unit) {
     scope.launch {
       runCatching {
             val resp = apis.samples.samplesDeleteSample(id)
@@ -222,11 +227,11 @@ class SampleManagerViewModel(
           .fold(
               onSuccess = {
                 refreshSamples()
-                onDone()
+                onResult(true)
               },
               onFailure = { e ->
                 if (e is CancellationException) throw e
-                onDone()
+                onResult(false)
               },
           )
     }
