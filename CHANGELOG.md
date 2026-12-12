@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+- **接样单表单批 T2：三源字典装载+候选过滤纯函数（2026-12-12，SDD 批次）**——新增
+  `core/ReceiptFormSources.kt`（`loadReceiptFormSources`：report-names 200 / standards 200 /
+  **parameters 1000**——>500 条分页截断坑钉死；每源独立容错 catch→空列表+failed=true，
+  合并错误条+表单仍可用，`requireOk` 不适用）+ `core/ReceiptCandidates.kt`（判定/检测依据
+  `candidatesForRole`；`unionParamCodes` 跨组去重并集；`parameterCandidates` 三态优先级
+  选中并集>报告关联>全部）。测试 9 条（ReceiptFormSourcesTest 穿生成 ReportNamesApi /
+  InspectionDictionaryApi 真 wire 钉 query `pageSize=1000` 与 500/异常容错；
+  ReceiptCandidatesTest 纯函数三态），无锚（core 逻辑件，T7 锚清单不含 T2）。
 - **接样单表单批 T1：生成区省键编码（2026-12-12，SDD 批次）**——`scripts/gen-shared.sh`
   后处理 #3/#4 Json 字面量统一加 `explicitNulls = false`（spec 2026-12-12 提交规则二次裁定
   「以 nextjs 为主」：接样单可选文本空→省键→后端保持旧值，与显式 `"key":null`=清空区分），
