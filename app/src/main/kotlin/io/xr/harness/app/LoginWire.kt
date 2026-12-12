@@ -39,7 +39,7 @@ fun loginSeam(
         val resp = authApi.authNativeLogin(LoginRequest(username = username, password = password))
         if (!resp.success) {
           val bodyText = runCatching { resp.response.bodyAsText() }.getOrNull()
-          LoginOutcome.Failure(ApiGlue.mapHttpError(resp.status, bodyText))
+          LoginOutcome.Failure(ApiGlue.mapHttpError(resp.status, bodyText, isAuthEndpoint = true))
         } else {
           handleLoginBody(resp.body(), tokens)
         }

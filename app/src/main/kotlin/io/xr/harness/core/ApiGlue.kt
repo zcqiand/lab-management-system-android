@@ -18,11 +18,13 @@ import kotlinx.serialization.json.Json
 sealed class AuthError(message: String) : Exception(message) {
   class ClientNotConfigured : AuthError("API 地址未配置，请先在配置页填写")
 
-  class InvalidCredentials : AuthError("用户名或密码无效")
+  /** detail=服务器 message 真值（可空，缺省 fallback 常量）——登录 401 专用。 */
+  class InvalidCredentials(val detail: String? = null) : AuthError(detail ?: "用户名或密码无效")
 
   class Locked : AuthError("尝试次数过多，账号已锁定，请稍后再试")
 
-  class SessionExpired : AuthError("登录已过期，请重新登录")
+  /** detail=服务器 message 真值（可空，缺省 fallback 常量）——业务端点 401（会话过期）专用。 */
+  class SessionExpired(val detail: String? = null) : AuthError(detail ?: "登录已过期，请重新登录")
 
   class Server(message: String) : AuthError(message)
 
@@ -107,19 +109,25 @@ object ApiGlue {
     }
   }
 
-  /** 非 2xx → AuthError：401/429 定型，其余解 ErrorResponse.message 透显，解不动报状态码。 */
-  fun mapHttpError(status: Int, bodyText: String?): AuthError =
-      when (status) {
-        HttpStatusCode.Unauthorized.value -> AuthError.InvalidCredentials()
-        HttpStatusCode.TooManyRequests.value -> AuthError.Locked()
-        else -> {
-          val message =
-              bodyText
-                  ?.let {
-                    runCatching { json.decodeFromString<ErrorResponse>(it).message }.getOrNull()
-                  }
-                  ?.takeIf { it.isNotBlank() }
-          AuthError.Server(message ?: "服务器错误（HTTP $status）")
-        }
-      }
+  /**
+   * 非 2xx → AuthError：429 定型；401 按 isAuthEndpoint 分流（2026-12-12 批 T1）——登录端点自身 401=
+   * InvalidCredentials（凭据错），其余 401=SessionExpired（会话过期）。 两者与 Server 同解 bodyText 的
+   * ErrorResponse.message 真值优先，空则类 fallback 常量（禁硬编码覆盖服务器可读文案）；解不动报状态码。
+   */
+  fun mapHttpError(status: Int, bodyText: String?, isAuthEndpoint: Boolean = false): AuthError {
+    val serverMessage =
+        bodyText
+            ?.let { runCatching { json.decodeFromString<ErrorResponse>(it).message }.getOrNull() }
+            ?.takeIf { it.isNotBlank() }
+    return when (status) {
+      HttpStatusCode.Unauthorized.value ->
+          if (isAuthEndpoint) {
+            AuthError.InvalidCredentials(serverMessage)
+          } else {
+            AuthError.SessionExpired(serverMessage)
+          }
+      HttpStatusCode.TooManyRequests.value -> AuthError.Locked()
+      else -> AuthError.Server(serverMessage ?: "服务器错误（HTTP $status）")
+    }
+  }
 }
