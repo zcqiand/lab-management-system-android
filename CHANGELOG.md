@@ -6,6 +6,25 @@
 
 ## [Unreleased]
 
+- **接样单表单批 T4：接样单表单屏分区滚动重写（2026-12-12，SDD 批次）**——`ReceiptFormScreen`
+  编译占位退役，全字段单屏分区滚动落地（spec 2026-12-12 方案 A）：四可折叠分区（rememberSaveable
+  展开态）+ 底部保存条（saving 禁连点，sources 未装载禁提交）。基本信息=合同/报告名称下拉
+  （只列已提供选项，编辑态锁死）+ 六单位只读卡（缺失「—」）+ 委托书编号（placeholder 同 web）+
+  委托日期（Material3 DatePickerDialog，UTC 取日防翻时区）；送检信息=样品来源/检测类别/复验方式
+  三固定域下拉（RetestMode label 映射 web retestMode.ts 同构）+ 取样地点 + 见证人/送检人电话
+  （KeyboardType.Phone）；依据与参数=判定/检测依据 FilterChip 组（candidatesForRole 候选，空候选
+  「（该报告名称未关联标准）」）+ 检测参数 chip 组（parameterCandidates 三态优先级，
+  `name（unit）` label + web 三态提示文案），role 标准/参数关联面屏层装载（web useEffect 三面
+  同构，T2 纯函数为过滤引擎），sources.failed 红条「来源数据加载失败，部分选项可能缺失」+
+  加载中行内 loading；编辑态追加样品管理槽位（`sampleSection: @Composable () -> Unit = {}`，
+  T6 接线）。路由适配（brief 最小适配条款）：ReceiptsScreen/ReadyRouter 增传 user/isProdBuild
+  （rules 域两 client 基址 formReportNamesApi/formDictionaryApi 同 ReportPdfPreviewWire 姿势，
+  bearer 刷新域=会话基址）；onSaved 退役（create 成功同屏切编辑态不导航）。errors 内联红字三键
+  同 web 文案（提交后显示、不随键清——web 正典同构）。detekt 定向豁免两条（TooManyFunctions/
+  LongParameterList @ app/ReceiptScreens.kt，布局面小函数集+字段组件参数面，理由随行）；
+  LongMethod/CyclomaticComplex 以拆 SectionContent/rememberBasisLinkState 真修不豁免。
+  无单测（布局面 T7 live；逻辑面 T2/T3 已钉），四门 compileDebugKotlin/ktfmtCheck/detekt/
+  testDebugUnitTest 全绿。
 - **接样单表单批 T3：ReceiptFormViewModel 全字段状态机（2026-12-12，SDD 批次）**——旧 5 字段
   PATCH-diff 版整体退役重写：`ReceiptFormMode`/`ReceiptFormUiState`（17 字段全在 spec 表 +
   errors/saving/loadFailed）+ `UserIdentity`（receivedBy 真源，`displayName.ifEmpty { username }`

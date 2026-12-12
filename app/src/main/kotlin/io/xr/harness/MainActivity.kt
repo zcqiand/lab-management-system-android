@@ -47,6 +47,7 @@ import io.xr.harness.core.KnownBackends
 import io.xr.harness.core.SessionState
 import io.xr.harness.core.SessionStore
 import io.xr.harness.core.TokenHolder
+import io.xr.harness.core.WhoamiUser
 import io.xr.harness.ui.AuthPhase
 import io.xr.harness.ui.AuthViewModel
 import kotlinx.coroutines.launch
@@ -276,7 +277,13 @@ internal class ReceiptFormTarget(val id: String?)
 
 /** 接样单三态路由（swift ReceiptListView 同构）：列表 → 详情 → 表单（新建/编辑）。 */
 @Composable
-fun ReceiptsScreen(onBack: () -> Unit, store: SessionStore, tokens: TokenHolder) {
+fun ReceiptsScreen(
+    onBack: () -> Unit,
+    user: WhoamiUser?,
+    isProdBuild: Boolean,
+    store: SessionStore,
+    tokens: TokenHolder,
+) {
   var detailId by remember { mutableStateOf<String?>(null) }
   var form by remember { mutableStateOf<ReceiptFormTarget?>(null) }
 
@@ -284,8 +291,9 @@ fun ReceiptsScreen(onBack: () -> Unit, store: SessionStore, tokens: TokenHolder)
   if (target != null) {
     ReceiptFormScreen(
         target = target,
-        onSaved = { form = null },
-        onCancel = { form = null },
+        user = user,
+        isProdBuild = isProdBuild,
+        onDismiss = { form = null },
         store = store,
         tokens = tokens,
     )

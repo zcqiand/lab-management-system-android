@@ -28,7 +28,14 @@ internal fun ReadyRouter(
     onLogout: () -> Unit,
 ) {
   when (nav.screen) {
-    "receipts" -> ReceiptsScreen(onBack = { onOpen(null) }, store = nav.store, tokens = nav.tokens)
+    "receipts" ->
+        ReceiptsScreen(
+            onBack = { onOpen(null) },
+            user = nav.user,
+            isProdBuild = nav.isProdBuild,
+            store = nav.store,
+            tokens = nav.tokens,
+        )
     "assign" -> AssignQueueScreen(onBack = { onOpen(null) }, store = nav.store, tokens = nav.tokens)
     "review" ->
         ReportPhaseQueueScreen(
