@@ -11,13 +11,14 @@ import io.xr.lab.shared.models.StandardParameterLink
 
 /**
  * 依据候选（判定依据 role=JUDGMENT / 检测依据 role=TESTING 共用一份过滤语义）： linkedCodes=reportNameStandardLinks 该角色关联的
- * standard code 集；空集=报告名称未挂该角色 标准→候选退化为全部（与 web 同构）。
+ * standard code 集。**纯过滤，与 web 正典 `allStandards.filter { set.has(s.code) }` 同构**——空集（未选报告名称 /
+ * success-but-empty / 拉取失败三路同形）→ 空候选 + 屏层提示「（该报告名称未关联标准）」。 2026-12-12 裁定：「退化全量」仅属样品四码表 object
+ * links（Task 5），依据面不适用。
  */
 fun candidatesForRole(
     all: List<InspectionStandard>,
     linkedCodes: Set<String>,
-): List<InspectionStandard> =
-    if (linkedCodes.isEmpty()) all else all.filter { it.code in linkedCodes }
+): List<InspectionStandard> = all.filter { it.code in linkedCodes }
 
 /** 选中标准并集：每组=一条选中标准的 standardParameterLinks，跨组去重并成参数 code 集 （多条标准勾到同一参数时只出现一次）。 */
 fun unionParamCodes(linkGroups: List<List<StandardParameterLink>>): Set<String> =

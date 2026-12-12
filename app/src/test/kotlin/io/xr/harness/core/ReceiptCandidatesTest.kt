@@ -64,15 +64,21 @@ class ReceiptCandidatesTest {
   }
 
   @Test
-  fun `candidatesForRole 按 linked 集过滤——空集返全部`() {
+  fun `candidatesForRole 按 linked 集纯过滤——空集返空候选`() {
     assertEquals(
         listOf("GB-2"),
         candidatesForRole(all, linkedCodes = setOf("GB-2")).map { it.code },
     )
+    // 空 link 集三路同形（未选报告名称 / success-but-empty / 拉取失败）→ 空候选 + 屏层提示
+    // 「（该报告名称未关联标准）」（2026-12-12 裁定：退化全量仅属样品四码表，依据面=web 纯过滤）
     assertEquals(
-        listOf("GB-1", "GB-2", "GB-3"),
+        emptyList<String>(),
         candidatesForRole(all, linkedCodes = emptySet()).map { it.code },
-        "无关联（报告名称未挂该角色标准）→ 候选退化为全部",
+    )
+    // linked 集含字典外 code → 只出交集（纯函数只管过滤，来源面归屏层）
+    assertEquals(
+        listOf("GB-1"),
+        candidatesForRole(all, linkedCodes = setOf("GB-1", "GB-X")).map { it.code },
     )
   }
 

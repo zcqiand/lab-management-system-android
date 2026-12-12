@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+- **接样单表单批 T4 评审修复：依据角色链接空集→空候选（2026-12-12，SDD 批次，跨任务触 T2 件）**——
+  `candidatesForRole` 退化全量 fallback 退役改纯过滤（`all.filter { it.code in linkedCodes }`），
+  镜像 web 正典 `ReceiptFormModal` `filter { set.has }`；空集三路同形（未选报告名称 /
+  success-but-empty / 拉取失败）→ 空候选 + 屏层提示「（该报告名称未关联标准）」。
+  2026-12-12 人批裁定：「退化全量」仅属样品四码表 object links（Task 5），依据面不适用；
+  `parameterCandidates` 三态优先级不动（即 web 正典）。红先证据=翻转测试 `candidatesForRole 按
+  linked 集纯过滤——空集返空候选` 旧实现红、修复后绿；屏层 BasisGroup 空候选提示本就随
+  过滤后候选列表空触发，零改随绿。
 - **接样单表单批 T4：接样单表单屏分区滚动重写（2026-12-12，SDD 批次）**——`ReceiptFormScreen`
   编译占位退役，全字段单屏分区滚动落地（spec 2026-12-12 方案 A）：四可折叠分区（rememberSaveable
   展开态）+ 底部保存条（saving 禁连点，sources 未装载禁提交）。基本信息=合同/报告名称下拉
