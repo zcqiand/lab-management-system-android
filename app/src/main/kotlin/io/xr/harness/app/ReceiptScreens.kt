@@ -471,7 +471,9 @@ private fun BasicSectionContent(
   )
   DropdownField(
       label = "报告名称 *",
-      value = s.categoryCode,
+      // 关闭态显选中 option 的 name（web 正典同构，合同下拉同姿势）；未知 code 回退显 code。
+      value =
+          sources?.reportNames?.firstOrNull { it.code == s.categoryCode }?.name ?: s.categoryCode,
       enabled = s.mode != ReceiptFormMode.EDIT,
       options =
           sources?.reportNames?.map { r -> FormDropdownOption(r.code, r.name) } ?: emptyList(),

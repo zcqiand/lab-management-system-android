@@ -25,6 +25,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.xr.harness.ui.SampleManagerViewModel
 import io.xr.lab.shared.models.Sample
+import kotlin.coroutines.cancellation.CancellationException
+
+/** 报告类别副行解析用报告名称页大小（家族 200 同值，SampleExtWire 同款）。 */
+private const val CATEGORY_LABEL_PAGE_SIZE = 200
 
 /**
  * 样品管理分区（spec 2026-12-12「样品管理分区」，逐件镜像 nextjs SampleManagerModal 正典）： 标题「样品管理 — {commissionCode}」+
@@ -91,7 +95,7 @@ private fun SampleSectionList(
         style = MaterialTheme.typography.titleMedium,
     )
     Text(
-        text = "报告类别：${viewModel.receipt.categoryCode}",
+        text = "报告类别：${rememberCategoryLabel(viewModel)}",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -107,6 +111,38 @@ private fun SampleSectionList(
       SampleCardRow(sample = sample, onEdit = { onEdit(sample) }, onDelete = { onDelete(sample) })
     }
   }
+}
+
+/**
+ * 报告类别副行显示值（终审 Minor-3）：初值显 receipt.categoryCode（不闪空），后台按 code 解析报告名称 name （web 正典 `category?.name
+ * ?? receipt.categoryCode` 同构）；拉取失败/解析不到保持 code 回退。
+ */
+@Composable
+private fun rememberCategoryLabel(viewModel: SampleManagerViewModel): String {
+  var label by remember { mutableStateOf(viewModel.receipt.categoryCode) }
+  LaunchedEffect(viewModel) {
+    runCatching {
+          val resp =
+              viewModel.apis.reportNames.reportNamesListReportNames(
+                  page = 1,
+                  pageSize = CATEGORY_LABEL_PAGE_SIZE,
+                  keyword = null,
+              )
+          if (resp.success) {
+            resp.body().items.firstOrNull { it.code == viewModel.receipt.categoryCode }?.name
+          } else {
+            null
+          }
+        }
+        .fold(
+            onSuccess = { name -> if (!name.isNullOrEmpty()) label = name },
+            onFailure = { e ->
+              if (e is CancellationException) throw e
+              // 容错：解析失败保持显 code（web ?? 回退同构，禁静默不适用于纯展示回退）
+            },
+        )
+  }
+  return label
 }
 
 /**

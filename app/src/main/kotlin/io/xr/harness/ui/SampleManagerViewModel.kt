@@ -385,10 +385,12 @@ private const val CATALOG_PATH_PREFIX = "/api/catalog/"
  * rules 四码表响应容错垫 engine（T7 live 实修二，2026-12-13）：shared 契约钉四码表 tenantId 必填（generated
  * Inspection{Model, Spec,Grade,Brand} 4 模型），但 rules 仓平台级码表无 tenant 列、响应剥 tenantId（rules catalog.ts
  * 头注「四表无 tenant 列 平台级 码表」）——严格 kotlinx 解析 MissingFieldException 被 catalogItems 容错吞空=四下拉全空（单测
- * fixture 恒带 tenantId 故未拦住， live 才现形）。垫在 engine 层对 /api/catalog/ 响应体逐行注入 `"tenantId":""` 缺省键并重钉
- * Content-Length（体变长沿用旧头= ktor SavedCall mismatch 抛，真链路实锤），DTO 仍全走生成物不碰生成区；解码/回编 UTF-8（家族 API 面全
- * JSON-UTF-8）。 契约偏差（shared required vs rules 平台级）挂人批候选，垫随裁定走。 非 catalog 路径/非字节流响应原样透传；体非 JSON 回原文
- * （下游 catalogItems 容错吞空，不劣于现状）。
+ * fixture 恒带 tenantId 故未拦住， live 才现形）。垫在 engine 层对 /api/catalog/ 响应体整 body 解码→kotlinx JSON
+ * parse→逐项补 `"tenantId":""` 缺省键→整体重编（非逐行文本替换），并重钉 Content-Length（体变长沿用旧头= ktor SavedCall mismatch
+ * 抛，真链路实锤）， DTO 仍全走生成物不碰生成区；解码/回编 UTF-8（家族 API 面全 JSON-UTF-8）。 契约偏差（shared required vs rules
+ * 平台级）挂人批候选， 垫随裁定走。 非 catalog 路径/非字节流响应原样透传；体非 JSON 时 injectTenantId 返回 null→回原响应对象，但原 channel 已被
+ * toByteArray() 消费干，下游实际读到空体（catalogItems 容错吞空=四下拉空，现实=容错吞空非「回原文」）——注记：catalog 响应若未来带
+ * gzip（本垫不解码压缩体）会 parse 失败走同路静默空。
  */
 internal fun platformDictShimEngine(inner: HttpClientEngine): HttpClientEngine =
     object : HttpClientEngine {
@@ -416,7 +418,10 @@ internal fun platformDictShimEngine(inner: HttpClientEngine): HttpClientEngine =
       }
     }
 
-/** /api/catalog/ 响应垫补：解码→注入 tenantId→重编；体不可读或非 JSON 回原响应（detekt ReturnCount 拆出）。 */
+/**
+ * /api/catalog/ 响应垫补：解码→注入 tenantId→重编（detekt ReturnCount 拆出）。 注意：体不可读时回原响应（body 未动）；体非 JSON 时
+ * injectTenantId 返回 null 虽回原响应对象，但原 channel 已被 toByteArray() 消费干——下游读到空体（现实=容错吞空，非「回原文」）。
+ */
 @OptIn(io.ktor.utils.io.InternalAPI::class)
 private suspend fun repackCatalogResponse(data: HttpResponseData): HttpResponseData {
   val patched =
@@ -443,7 +448,10 @@ private suspend fun repackCatalogResponse(data: HttpResponseData): HttpResponseD
   )
 }
 
-/** /api/catalog/ 响应体 items 逐行补 tenantId 缺省键；结构不合（非对象/items 非数组）返回 null（回原文）。 */
+/**
+ * /api/catalog/ 响应体 items 逐项补 tenantId 缺省键；结构不合（非对象/items 非数组）返回 null（上游原 channel 已消费干，见
+ * repackCatalogResponse 注）。
+ */
 private fun injectTenantId(text: String): String? = runCatching {
   val root = Json.parseToJsonElement(text) as? JsonObject ?: return null
   val items = root["items"] as? JsonArray ?: return null
