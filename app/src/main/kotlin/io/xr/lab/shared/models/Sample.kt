@@ -29,94 +29,115 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 样品（挂在接样单下，数据录入与检测记录的载体）
  *
- * @param id 
- * @param tenantId 
- * @param receiptId 
- * @param sampleCode 
- * @param ext 
- * @param createdAt 
- * @param updatedAt 
- * @param sampleName 
- * @param model 
- * @param specification 
- * @param grade 
- * @param brand 
- * @param manufacturer 
- * @param structuralPart 
- * @param representQuantity 
- * @param sampleQuantity 
- * @param batchNumber 
- * @param supplyUnit 
- * @param arrivalDate 
- * @param samplingDate 
- * @param remark 
+ * @param id 样品 ID
+ * @param tenantId 租户 ID
+ * @param receiptId 所属接样单 ID（逻辑 FK → sample_receipts）
+ * @param sampleCode 样品编号（业务唯一标识，如 YP-2026-0001）
+ * @param ext 扩展属性（jsonb；报告名称级界面 ReportNameInterface 采集面落此）
+ * @param createdAt 创建时间
+ * @param updatedAt 更新时间
+ * @param sampleName 样品名称
+ * @param model 型号（逻辑引用 M04 检测字典型号码表，不强制）
+ * @param specification 规格（逻辑引用 M04 规格码表）
+ * @param grade 等级（逻辑引用 M04 等级码表）
+ * @param brand 品牌（逻辑引用 M04 品牌码表）
+ * @param manufacturer 生产单位
+ * @param structuralPart 结构部位
+ * @param representQuantity 代表数量（该样品代表的工程量，如 250 m³）
+ * @param sampleQuantity 样品数量
+ * @param batchNumber 批号
+ * @param supplyUnit 供应单位
+ * @param arrivalDate 进场日期
+ * @param samplingDate 取样日期
+ * @param remark 备注
  */
 @Serializable
 
 data class Sample (
 
+    /* 样品 ID */
     @SerialName(value = "id")
     val id: kotlin.String,
 
+    /* 租户 ID */
     @SerialName(value = "tenantId")
     val tenantId: kotlin.String,
 
+    /* 所属接样单 ID（逻辑 FK → sample_receipts） */
     @SerialName(value = "receiptId")
     val receiptId: kotlin.String,
 
+    /* 样品编号（业务唯一标识，如 YP-2026-0001） */
     @SerialName(value = "sampleCode")
     val sampleCode: kotlin.String,
 
+    /* 扩展属性（jsonb；报告名称级界面 ReportNameInterface 采集面落此） */
     @SerialName(value = "ext")
     val ext: kotlin.collections.Map<kotlin.String, kotlin.String>,
 
+    /* 创建时间 */
     @SerialName(value = "createdAt")
     val createdAt: kotlin.String,
 
+    /* 更新时间 */
     @SerialName(value = "updatedAt")
     val updatedAt: kotlin.String,
 
+    /* 样品名称 */
     @SerialName(value = "sampleName")
     val sampleName: kotlin.String? = null,
 
+    /* 型号（逻辑引用 M04 检测字典型号码表，不强制） */
     @SerialName(value = "model")
     val model: kotlin.String? = null,
 
+    /* 规格（逻辑引用 M04 规格码表） */
     @SerialName(value = "specification")
     val specification: kotlin.String? = null,
 
+    /* 等级（逻辑引用 M04 等级码表） */
     @SerialName(value = "grade")
     val grade: kotlin.String? = null,
 
+    /* 品牌（逻辑引用 M04 品牌码表） */
     @SerialName(value = "brand")
     val brand: kotlin.String? = null,
 
+    /* 生产单位 */
     @SerialName(value = "manufacturer")
     val manufacturer: kotlin.String? = null,
 
+    /* 结构部位 */
     @SerialName(value = "structuralPart")
     val structuralPart: kotlin.String? = null,
 
+    /* 代表数量（该样品代表的工程量，如 250 m³） */
     @SerialName(value = "representQuantity")
     val representQuantity: kotlin.String? = null,
 
+    /* 样品数量 */
     @SerialName(value = "sampleQuantity")
     val sampleQuantity: kotlin.String? = null,
 
+    /* 批号 */
     @SerialName(value = "batchNumber")
     val batchNumber: kotlin.String? = null,
 
+    /* 供应单位 */
     @SerialName(value = "supplyUnit")
     val supplyUnit: kotlin.String? = null,
 
+    /* 进场日期 */
     @SerialName(value = "arrivalDate")
     val arrivalDate: kotlin.String? = null,
 
+    /* 取样日期 */
     @SerialName(value = "samplingDate")
     val samplingDate: kotlin.String? = null,
 
+    /* 备注 */
     @SerialName(value = "remark")
     val remark: kotlin.String? = null
 

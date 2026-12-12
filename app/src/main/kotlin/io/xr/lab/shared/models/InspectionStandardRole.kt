@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
 
 
 /**
- * 
+ * 检测标准角色（检测依据 / 判定依据）
  *
  * Values: TESTING,JUDGMENT
  */

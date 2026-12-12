@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
 
 
 /**
- * 
+ * 接样单检测结果
  *
  * Values: pass,fail,
  */

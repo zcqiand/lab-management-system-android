@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
 
 
 /**
- * 
+ * 复验方式
  *
  * Values: none,double,original
  */

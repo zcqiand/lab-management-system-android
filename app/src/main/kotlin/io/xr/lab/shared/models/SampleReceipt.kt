@@ -33,194 +33,240 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 接样单（M03 流程主实体，试验流程 8 阶段状态机 + 报告字段并入）
  *
- * @param id 
- * @param tenantId 
- * @param contractId 
- * @param commissionCode 
- * @param commissionDate 
- * @param categoryCode 
- * @param receivedBy 
- * @param sampleSource 
- * @param testCategory 
- * @param flowStatus 
- * @param flowHistory 
- * @param createdAt 
- * @param updatedAt 
- * @param commissionRegisterCode 
- * @param commissionRegisterDate 
- * @param projectName 
- * @param clientUnit 
- * @param buildingUnit 
- * @param supervisorUnit 
- * @param constructionUnit 
- * @param witnessUnit 
- * @param samplingLocation 
- * @param witness 
- * @param witnessPhone 
- * @param inspector 
- * @param inspectorPhone 
- * @param testEnvironment 
- * @param mainEquipment 
- * @param testOperator 
- * @param testStartDate 
- * @param testEndDate 
- * @param originalRecordNo 
- * @param retestMode 
- * @param remark 
- * @param judgmentBasis 
- * @param testingBasis 
- * @param testParameters 
- * @param lastSubmittedBy 
- * @param assigneeId 
- * @param assigneeName 
- * @param plannedTestDate 
- * @param reportCode 
- * @param reportDate 
- * @param conclusion 
- * @param result 
- * @param issuedAt 
+ * @param id 接样单 ID
+ * @param tenantId 租户 ID
+ * @param contractId 所属合同 ID（逻辑 FK → contracts）
+ * @param commissionCode 委托编号
+ * @param commissionDate 委托日期
+ * @param categoryCode 检测类别 code（逻辑引用 M06 报告名称，不强制）
+ * @param receivedBy 接样人
+ * @param sampleSource 样品来源
+ * @param testCategory 检测类别（业务分类文案）
+ * @param flowStatus 试验流程状态（8 阶段状态机）
+ * @param flowHistory 流程历史（动作流水，append-only）
+ * @param createdAt 创建时间
+ * @param updatedAt 更新时间
+ * @param commissionRegisterCode 委托登记编号
+ * @param commissionRegisterDate 委托登记日期
+ * @param projectName 工程名称
+ * @param clientUnit 委托单位
+ * @param buildingUnit 建设单位
+ * @param supervisorUnit 监理单位
+ * @param constructionUnit 施工单位
+ * @param witnessUnit 见证单位
+ * @param samplingLocation 取样地点
+ * @param witness 见证人
+ * @param witnessPhone 见证人电话
+ * @param inspector 取样人
+ * @param inspectorPhone 取样人电话
+ * @param testEnvironment 检测环境
+ * @param mainEquipment 主要设备
+ * @param testOperator 检测人员
+ * @param testStartDate 检测开始日期
+ * @param testEndDate 检测结束日期
+ * @param originalRecordNo 原始记录编号
+ * @param retestMode 复验方式
+ * @param remark 备注
+ * @param judgmentBasis 判定依据标准 code 数组
+ * @param testingBasis 检测依据标准 code 数组
+ * @param testParameters 检测参数 code 数组
+ * @param lastSubmittedBy 最近一次提交人
+ * @param assigneeId 检测任务负责人 ID
+ * @param assigneeName 检测任务负责人姓名
+ * @param plannedTestDate 计划检测日期
+ * @param reportCode 报告编号
+ * @param reportDate 报告日期
+ * @param conclusion 报告结论
+ * @param result 检测结果（通过/不通过/未评定）
+ * @param issuedAt 报告签发时间
  */
 @Serializable
 
 data class SampleReceipt (
 
+    /* 接样单 ID */
     @SerialName(value = "id")
     val id: kotlin.String,
 
+    /* 租户 ID */
     @SerialName(value = "tenantId")
     val tenantId: kotlin.String,
 
+    /* 所属合同 ID（逻辑 FK → contracts） */
     @SerialName(value = "contractId")
     val contractId: kotlin.String,
 
+    /* 委托编号 */
     @SerialName(value = "commissionCode")
     val commissionCode: kotlin.String,
 
+    /* 委托日期 */
     @SerialName(value = "commissionDate")
     val commissionDate: kotlin.String,
 
+    /* 检测类别 code（逻辑引用 M06 报告名称，不强制） */
     @SerialName(value = "categoryCode")
     val categoryCode: kotlin.String,
 
+    /* 接样人 */
     @SerialName(value = "receivedBy")
     val receivedBy: kotlin.String,
 
+    /* 样品来源 */
     @SerialName(value = "sampleSource")
     val sampleSource: kotlin.String,
 
+    /* 检测类别（业务分类文案） */
     @SerialName(value = "testCategory")
     val testCategory: kotlin.String,
 
+    /* 试验流程状态（8 阶段状态机） */
     @Contextual @SerialName(value = "flowStatus")
     val flowStatus: FlowStatus,
 
+    /* 流程历史（动作流水，append-only） */
     @SerialName(value = "flowHistory")
     val flowHistory: kotlin.collections.List<FlowHistoryEntry>,
 
+    /* 创建时间 */
     @SerialName(value = "createdAt")
     val createdAt: kotlin.String,
 
+    /* 更新时间 */
     @SerialName(value = "updatedAt")
     val updatedAt: kotlin.String,
 
+    /* 委托登记编号 */
     @SerialName(value = "commissionRegisterCode")
     val commissionRegisterCode: kotlin.String? = null,
 
+    /* 委托登记日期 */
     @SerialName(value = "commissionRegisterDate")
     val commissionRegisterDate: kotlin.String? = null,
 
+    /* 工程名称 */
     @SerialName(value = "projectName")
     val projectName: kotlin.String? = null,
 
+    /* 委托单位 */
     @SerialName(value = "clientUnit")
     val clientUnit: kotlin.String? = null,
 
+    /* 建设单位 */
     @SerialName(value = "buildingUnit")
     val buildingUnit: kotlin.String? = null,
 
+    /* 监理单位 */
     @SerialName(value = "supervisorUnit")
     val supervisorUnit: kotlin.String? = null,
 
+    /* 施工单位 */
     @SerialName(value = "constructionUnit")
     val constructionUnit: kotlin.String? = null,
 
+    /* 见证单位 */
     @SerialName(value = "witnessUnit")
     val witnessUnit: kotlin.String? = null,
 
+    /* 取样地点 */
     @SerialName(value = "samplingLocation")
     val samplingLocation: kotlin.String? = null,
 
+    /* 见证人 */
     @SerialName(value = "witness")
     val witness: kotlin.String? = null,
 
+    /* 见证人电话 */
     @SerialName(value = "witnessPhone")
     val witnessPhone: kotlin.String? = null,
 
+    /* 取样人 */
     @SerialName(value = "inspector")
     val inspector: kotlin.String? = null,
 
+    /* 取样人电话 */
     @SerialName(value = "inspectorPhone")
     val inspectorPhone: kotlin.String? = null,
 
+    /* 检测环境 */
     @SerialName(value = "testEnvironment")
     val testEnvironment: kotlin.String? = null,
 
+    /* 主要设备 */
     @SerialName(value = "mainEquipment")
     val mainEquipment: kotlin.String? = null,
 
+    /* 检测人员 */
     @SerialName(value = "testOperator")
     val testOperator: kotlin.String? = null,
 
+    /* 检测开始日期 */
     @SerialName(value = "testStartDate")
     val testStartDate: kotlin.String? = null,
 
+    /* 检测结束日期 */
     @SerialName(value = "testEndDate")
     val testEndDate: kotlin.String? = null,
 
+    /* 原始记录编号 */
     @SerialName(value = "originalRecordNo")
     val originalRecordNo: kotlin.String? = null,
 
+    /* 复验方式 */
     @Contextual @SerialName(value = "retestMode")
     val retestMode: RetestMode? = null,
 
+    /* 备注 */
     @SerialName(value = "remark")
     val remark: kotlin.String? = null,
 
+    /* 判定依据标准 code 数组 */
     @SerialName(value = "judgmentBasis")
     val judgmentBasis: kotlin.collections.List<kotlin.String>? = null,
 
+    /* 检测依据标准 code 数组 */
     @SerialName(value = "testingBasis")
     val testingBasis: kotlin.collections.List<kotlin.String>? = null,
 
+    /* 检测参数 code 数组 */
     @SerialName(value = "testParameters")
     val testParameters: kotlin.collections.List<kotlin.String>? = null,
 
+    /* 最近一次提交人 */
     @SerialName(value = "lastSubmittedBy")
     val lastSubmittedBy: kotlin.String? = null,
 
+    /* 检测任务负责人 ID */
     @SerialName(value = "assigneeId")
     val assigneeId: kotlin.String? = null,
 
+    /* 检测任务负责人姓名 */
     @SerialName(value = "assigneeName")
     val assigneeName: kotlin.String? = null,
 
+    /* 计划检测日期 */
     @SerialName(value = "plannedTestDate")
     val plannedTestDate: kotlin.String? = null,
 
+    /* 报告编号 */
     @SerialName(value = "reportCode")
     val reportCode: kotlin.String? = null,
 
+    /* 报告日期 */
     @SerialName(value = "reportDate")
     val reportDate: kotlin.String? = null,
 
+    /* 报告结论 */
     @SerialName(value = "conclusion")
     val conclusion: kotlin.String? = null,
 
+    /* 检测结果（通过/不通过/未评定） */
     @Contextual @SerialName(value = "result")
     val result: ReceiptResult? = null,
 
+    /* 报告签发时间 */
     @SerialName(value = "issuedAt")
     val issuedAt: kotlin.String? = null
 

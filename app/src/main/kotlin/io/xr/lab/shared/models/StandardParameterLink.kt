@@ -29,18 +29,20 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 标准↔参数关联行（该标准下定义的参数）
  *
- * @param inspectionStandardCode 
- * @param inspectionParameterCode 
+ * @param inspectionStandardCode 检测标准 code
+ * @param inspectionParameterCode 检测参数 code
  */
 @Serializable
 
 data class StandardParameterLink (
 
+    /* 检测标准 code */
     @SerialName(value = "inspectionStandardCode")
     val inspectionStandardCode: kotlin.String,
 
+    /* 检测参数 code */
     @SerialName(value = "inspectionParameterCode")
     val inspectionParameterCode: kotlin.String
 

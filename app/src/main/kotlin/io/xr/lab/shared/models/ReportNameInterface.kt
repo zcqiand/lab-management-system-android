@@ -29,20 +29,21 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 报告名称级样品扩展属性界面（schema 驱动动态表单，采集数据落 samples.ext）
  *
- * @param code 
+ * @param code 界面 code（主键）
  * @param version 表单结构版本，结构迭代升级用，服务端管理，缺省 1。
- * @param createdAt 
- * @param updatedAt 
- * @param name 
- * @param description 
+ * @param createdAt 创建时间
+ * @param updatedAt 更新时间
+ * @param name 界面名称
+ * @param description 描述
  * @param config 表单结构定义（Schema）：{ title?, fields[], computed?, params? }。
  */
 @Serializable
 
 data class ReportNameInterface (
 
+    /* 界面 code（主键） */
     @SerialName(value = "code")
     val code: kotlin.String,
 
@@ -50,15 +51,19 @@ data class ReportNameInterface (
     @SerialName(value = "version")
     val version: kotlin.Int,
 
+    /* 创建时间 */
     @SerialName(value = "createdAt")
     val createdAt: kotlin.String,
 
+    /* 更新时间 */
     @SerialName(value = "updatedAt")
     val updatedAt: kotlin.String,
 
+    /* 界面名称 */
     @SerialName(value = "name")
     val name: kotlin.String? = null,
 
+    /* 描述 */
     @SerialName(value = "description")
     val description: kotlin.String? = null,
 

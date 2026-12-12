@@ -30,26 +30,30 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 报告名称↔标准关联行（role 区分检测/判定依据）
  *
- * @param reportNameCode 
- * @param inspectionStandardCode 
- * @param role 
- * @param remark 
+ * @param reportNameCode 报告名称 code
+ * @param inspectionStandardCode 检测标准 code
+ * @param role 标准角色
+ * @param remark 备注
  */
 @Serializable
 
 data class ReportNameStandardLink (
 
+    /* 报告名称 code */
     @SerialName(value = "reportNameCode")
     val reportNameCode: kotlin.String,
 
+    /* 检测标准 code */
     @SerialName(value = "inspectionStandardCode")
     val inspectionStandardCode: kotlin.String,
 
+    /* 标准角色 */
     @Contextual @SerialName(value = "role")
     val role: InspectionStandardRole,
 
+    /* 备注 */
     @SerialName(value = "remark")
     val remark: kotlin.String? = null
 

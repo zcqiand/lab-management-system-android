@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
 
 
 /**
- * 
+ * 判定模式
  *
  * Values: automatic,manual
  */

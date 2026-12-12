@@ -33,7 +33,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 创建技术要求请求（复合主键三键必填；字段语义同实体）
  *
  * @param inspectionObjectCode 
  * @param inspectionParameterCode 

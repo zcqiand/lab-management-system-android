@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
 
 
 /**
- * 
+ * 检测参数来源类型
  *
  * Values: official,custom
  */

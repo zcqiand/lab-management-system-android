@@ -29,7 +29,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 样品扩展属性整体替换请求（PUT 语义：整体覆盖，非合并）
  *
  * @param ext 
  */

@@ -29,46 +29,55 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 报告名称（检测报告模板的字典条目，接样单 categoryCode 引用）
  *
- * @param code 
- * @param name 
- * @param sortOrder 
- * @param createdAt 
- * @param updatedAt 
- * @param fullName 
- * @param templatePath 
- * @param summaryName 
- * @param description 
+ * @param code 报告名称 code（主键）
+ * @param name 报告名称简称
+ * @param sortOrder 排序号
+ * @param createdAt 创建时间
+ * @param updatedAt 更新时间
+ * @param fullName 报告全称
+ * @param templatePath 报告模板路径
+ * @param summaryName 汇总表用名称
+ * @param description 描述
  */
 @Serializable
 
 data class InspectionReportName (
 
+    /* 报告名称 code（主键） */
     @SerialName(value = "code")
     val code: kotlin.String,
 
+    /* 报告名称简称 */
     @SerialName(value = "name")
     val name: kotlin.String,
 
+    /* 排序号 */
     @SerialName(value = "sortOrder")
     val sortOrder: kotlin.Int,
 
+    /* 创建时间 */
     @SerialName(value = "createdAt")
     val createdAt: kotlin.String,
 
+    /* 更新时间 */
     @SerialName(value = "updatedAt")
     val updatedAt: kotlin.String,
 
+    /* 报告全称 */
     @SerialName(value = "fullName")
     val fullName: kotlin.String? = null,
 
+    /* 报告模板路径 */
     @SerialName(value = "templatePath")
     val templatePath: kotlin.String? = null,
 
+    /* 汇总表用名称 */
     @SerialName(value = "summaryName")
     val summaryName: kotlin.String? = null,
 
+    /* 描述 */
     @SerialName(value = "description")
     val description: kotlin.String? = null
 

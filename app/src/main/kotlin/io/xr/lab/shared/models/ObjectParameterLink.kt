@@ -30,30 +30,35 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 项目↔参数关联行（携带资质等级与出处页码）
  *
- * @param inspectionObjectCode 
- * @param inspectionParameterCode 
- * @param qualificationLevel 
- * @param sourcePage 
- * @param remark 
+ * @param inspectionObjectCode 检测项目 code
+ * @param inspectionParameterCode 检测参数 code
+ * @param qualificationLevel 资质能力等级
+ * @param sourcePage 标准原文出处页码
+ * @param remark 备注
  */
 @Serializable
 
 data class ObjectParameterLink (
 
+    /* 检测项目 code */
     @SerialName(value = "inspectionObjectCode")
     val inspectionObjectCode: kotlin.String,
 
+    /* 检测参数 code */
     @SerialName(value = "inspectionParameterCode")
     val inspectionParameterCode: kotlin.String,
 
+    /* 资质能力等级 */
     @Contextual @SerialName(value = "qualificationLevel")
     val qualificationLevel: QualificationLevel,
 
+    /* 标准原文出处页码 */
     @SerialName(value = "sourcePage")
     val sourcePage: kotlin.Int? = null,
 
+    /* 备注 */
     @SerialName(value = "remark")
     val remark: kotlin.String? = null
 

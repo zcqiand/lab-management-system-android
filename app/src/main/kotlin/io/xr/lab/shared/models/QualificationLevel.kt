@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
 
 
 /**
- * 
+ * 资质能力等级（项目-参数关联上标注）
  *
  * Values: QUALIFIED,RESTRICTED
  */

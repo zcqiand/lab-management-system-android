@@ -30,46 +30,55 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 检测标准（试验方法/判定依据的标准条目，语料导入与手工维护双入口）
  *
- * @param code 
- * @param name 
- * @param status 
- * @param sortOrder 
- * @param createdAt 
- * @param updatedAt 
- * @param version 
- * @param sourceDocumentId 
- * @param sourceHash 
+ * @param code 标准 code（主键）
+ * @param name 标准名称（含编号，如 GB/T 50081-2019）
+ * @param status 标准状态
+ * @param sortOrder 排序号
+ * @param createdAt 创建时间
+ * @param updatedAt 更新时间
+ * @param version 版本号
+ * @param sourceDocumentId 来源语料文档 ID（语料导入溯源；手工建为空）
+ * @param sourceHash 来源语料哈希（导入版本比对）
  */
 @Serializable
 
 data class InspectionStandard (
 
+    /* 标准 code（主键） */
     @SerialName(value = "code")
     val code: kotlin.String,
 
+    /* 标准名称（含编号，如 GB/T 50081-2019） */
     @SerialName(value = "name")
     val name: kotlin.String,
 
+    /* 标准状态 */
     @Contextual @SerialName(value = "status")
     val status: InspectionStandardStatus,
 
+    /* 排序号 */
     @SerialName(value = "sortOrder")
     val sortOrder: kotlin.Int,
 
+    /* 创建时间 */
     @SerialName(value = "createdAt")
     val createdAt: kotlin.String,
 
+    /* 更新时间 */
     @SerialName(value = "updatedAt")
     val updatedAt: kotlin.String,
 
+    /* 版本号 */
     @SerialName(value = "version")
     val version: kotlin.String? = null,
 
+    /* 来源语料文档 ID（语料导入溯源；手工建为空） */
     @SerialName(value = "sourceDocumentId")
     val sourceDocumentId: kotlin.String? = null,
 
+    /* 来源语料哈希（导入版本比对） */
     @SerialName(value = "sourceHash")
     val sourceHash: kotlin.String? = null
 

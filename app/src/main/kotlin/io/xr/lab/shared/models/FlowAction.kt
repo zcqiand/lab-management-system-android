@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
 
 
 /**
- * 
+ * 流程动作
  *
  * Values: submit,`return`,withdraw
  */

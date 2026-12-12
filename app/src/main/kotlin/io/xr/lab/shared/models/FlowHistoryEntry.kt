@@ -31,34 +31,40 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 流程历史条目（flow_history jsonb 数组元素，append-only）
  *
- * @param action 
- * @param from 
- * @param to 
- * @param `operator` 
- * @param at 
- * @param reason 
+ * @param action 动作类型
+ * @param from 动作前阶段
+ * @param to 动作后阶段
+ * @param `operator` 操作人
+ * @param at 动作时间
+ * @param reason 退回/撤回原因
  */
 @Serializable
 
 data class FlowHistoryEntry (
 
+    /* 动作类型 */
     @Contextual @SerialName(value = "action")
     val action: FlowAction,
 
+    /* 动作前阶段 */
     @Contextual @SerialName(value = "from")
     val from: FlowStatus,
 
+    /* 动作后阶段 */
     @Contextual @SerialName(value = "to")
     val to: FlowStatus,
 
+    /* 操作人 */
     @SerialName(value = "operator")
     val `operator`: kotlin.String,
 
+    /* 动作时间 */
     @SerialName(value = "at")
     val at: kotlin.String,
 
+    /* 退回/撤回原因 */
     @SerialName(value = "reason")
     val reason: kotlin.String? = null
 

@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
 
 
 /**
- * 
+ * 检测标准状态
  *
  * Values: active,superseded,draft
  */

@@ -29,23 +29,26 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 参数↔界面关联行（可选挂报告名称与检测依据）
  *
- * @param inspectionParameterCode 
- * @param paramInterfaceCode 
- * @param reportNameCode 
+ * @param inspectionParameterCode 检测参数 code
+ * @param paramInterfaceCode 参数界面 code
+ * @param reportNameCode 关联报告名称 code（可空）
  * @param inspectionStandardCode 绑定的检测依据 code，可空=不限依据。
  */
 @Serializable
 
 data class ParamInterfaceLink (
 
+    /* 检测参数 code */
     @SerialName(value = "inspectionParameterCode")
     val inspectionParameterCode: kotlin.String,
 
+    /* 参数界面 code */
     @SerialName(value = "paramInterfaceCode")
     val paramInterfaceCode: kotlin.String,
 
+    /* 关联报告名称 code（可空） */
     @SerialName(value = "reportNameCode")
     val reportNameCode: kotlin.String? = null,
 

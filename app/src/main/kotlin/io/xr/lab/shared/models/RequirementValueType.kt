@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
 
 
 /**
- * 
+ * 技术要求值类型
  *
  * Values: numeric,string,range,formula,manual
  */

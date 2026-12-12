@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
 
 
 /**
- * 
+ * 计算算法类型
  *
  * Values: simple_avg,compressive_strength,flexural_strength,steel_tensile,formula,manual,auto_calc_ratio
  */

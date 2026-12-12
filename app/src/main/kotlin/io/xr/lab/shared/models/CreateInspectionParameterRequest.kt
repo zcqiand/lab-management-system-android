@@ -30,7 +30,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 创建检测参数请求（字段语义同 InspectionParameter 实体）
  *
  * @param code 
  * @param name 

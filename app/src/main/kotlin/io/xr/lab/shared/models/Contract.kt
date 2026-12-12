@@ -30,94 +30,115 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 检测委托合同（M02 委托登记主实体）
  *
- * @param id 
- * @param tenantId 
- * @param contractCode 
- * @param clientUnit 
- * @param projectName 
- * @param constructionUnit 
- * @param witnessUnit 
- * @param witness 
- * @param status 
- * @param createdAt 
- * @param updatedAt 
- * @param projectLocation 
- * @param inspectionSpecialtyCode 
- * @param buildingUnit 
- * @param supervisorUnit 
- * @param inspectionPerson 
- * @param inspectionPhone 
- * @param witnessPhone 
- * @param contactPerson 
- * @param contactPhone 
- * @param entrustedDate 
+ * @param id 合同 ID
+ * @param tenantId 租户 ID
+ * @param contractCode 合同编号
+ * @param clientUnit 委托单位
+ * @param projectName 工程名称
+ * @param constructionUnit 施工单位
+ * @param witnessUnit 见证单位
+ * @param witness 见证人
+ * @param status 合同状态
+ * @param createdAt 创建时间
+ * @param updatedAt 更新时间
+ * @param projectLocation 工程地点
+ * @param inspectionSpecialtyCode 检测专项 code（逻辑引用 M06 检测专项，不强制）
+ * @param buildingUnit 建设单位
+ * @param supervisorUnit 监理单位
+ * @param inspectionPerson 送样人员
+ * @param inspectionPhone 送样人员电话
+ * @param witnessPhone 见证人电话
+ * @param contactPerson 联系人
+ * @param contactPhone 联系电话
+ * @param entrustedDate 签订日期
  */
 @Serializable
 
 data class Contract (
 
+    /* 合同 ID */
     @SerialName(value = "id")
     val id: kotlin.String,
 
+    /* 租户 ID */
     @SerialName(value = "tenantId")
     val tenantId: kotlin.String,
 
+    /* 合同编号 */
     @SerialName(value = "contractCode")
     val contractCode: kotlin.String,
 
+    /* 委托单位 */
     @SerialName(value = "clientUnit")
     val clientUnit: kotlin.String,
 
+    /* 工程名称 */
     @SerialName(value = "projectName")
     val projectName: kotlin.String,
 
+    /* 施工单位 */
     @SerialName(value = "constructionUnit")
     val constructionUnit: kotlin.String,
 
+    /* 见证单位 */
     @SerialName(value = "witnessUnit")
     val witnessUnit: kotlin.String,
 
+    /* 见证人 */
     @SerialName(value = "witness")
     val witness: kotlin.String,
 
+    /* 合同状态 */
     @Contextual @SerialName(value = "status")
     val status: ContractStatus,
 
+    /* 创建时间 */
     @SerialName(value = "createdAt")
     val createdAt: kotlin.String,
 
+    /* 更新时间 */
     @SerialName(value = "updatedAt")
     val updatedAt: kotlin.String,
 
+    /* 工程地点 */
     @SerialName(value = "projectLocation")
     val projectLocation: kotlin.String? = null,
 
+    /* 检测专项 code（逻辑引用 M06 检测专项，不强制） */
     @SerialName(value = "inspectionSpecialtyCode")
     val inspectionSpecialtyCode: kotlin.String? = null,
 
+    /* 建设单位 */
     @SerialName(value = "buildingUnit")
     val buildingUnit: kotlin.String? = null,
 
+    /* 监理单位 */
     @SerialName(value = "supervisorUnit")
     val supervisorUnit: kotlin.String? = null,
 
+    /* 送样人员 */
     @SerialName(value = "inspectionPerson")
     val inspectionPerson: kotlin.String? = null,
 
+    /* 送样人员电话 */
     @SerialName(value = "inspectionPhone")
     val inspectionPhone: kotlin.String? = null,
 
+    /* 见证人电话 */
     @SerialName(value = "witnessPhone")
     val witnessPhone: kotlin.String? = null,
 
+    /* 联系人 */
     @SerialName(value = "contactPerson")
     val contactPerson: kotlin.String? = null,
 
+    /* 联系电话 */
     @SerialName(value = "contactPhone")
     val contactPhone: kotlin.String? = null,
 
+    /* 签订日期 */
     @SerialName(value = "entrustedDate")
     val entrustedDate: kotlin.String? = null
 

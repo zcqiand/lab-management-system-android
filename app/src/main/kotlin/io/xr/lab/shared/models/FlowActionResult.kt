@@ -30,26 +30,30 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 流程批量动作逐单结果
  *
- * @param id 
- * @param ok 
- * @param message 
- * @param flowStatus 
+ * @param id 接样单 ID
+ * @param ok 本单动作是否成功
+ * @param message 失败原因（ok=false 时给出）
+ * @param flowStatus 动作后的流程状态
  */
 @Serializable
 
 data class FlowActionResult (
 
+    /* 接样单 ID */
     @SerialName(value = "id")
     val id: kotlin.String,
 
+    /* 本单动作是否成功 */
     @SerialName(value = "ok")
     val ok: kotlin.Boolean,
 
+    /* 失败原因（ok=false 时给出） */
     @SerialName(value = "message")
     val message: kotlin.String? = null,
 
+    /* 动作后的流程状态 */
     @Contextual @SerialName(value = "flowStatus")
     val flowStatus: FlowStatus? = null
 

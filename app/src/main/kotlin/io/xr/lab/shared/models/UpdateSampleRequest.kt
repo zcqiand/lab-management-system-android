@@ -29,7 +29,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 更新样品请求（仅传字段更新，未传字段保持不变）
  *
  * @param receiptId 
  * @param sampleCode 

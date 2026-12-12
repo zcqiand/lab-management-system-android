@@ -33,110 +33,135 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 技术要求（检测对象×参数×判定标准三元组的限值定义，复合主键）
  *
- * @param inspectionObjectCode 
- * @param inspectionParameterCode 
- * @param judgmentStandardCode 
- * @param valueType 
- * @param comparison 
- * @param judgmentMode 
- * @param verificationStatus 
- * @param sortOrder 
- * @param createdAt 
- * @param updatedAt 
- * @param conditions 
- * @param minValue 
- * @param maxValue 
- * @param targetValue 
- * @param expression 
- * @param unit 
- * @param clause 
- * @param sourcePage 
- * @param sourceHash 
- * @param brand 
- * @param model 
- * @param grade 
- * @param spec 
- * @param sieve 
- * @param remark 
+ * @param inspectionObjectCode 检测对象 code（复合主键之一）
+ * @param inspectionParameterCode 检测参数 code（复合主键之一）
+ * @param judgmentStandardCode 判定依据标准 code（复合主键之一）
+ * @param valueType 值类型
+ * @param comparison 判定比较符
+ * @param judgmentMode 判定模式
+ * @param verificationStatus 核验状态
+ * @param sortOrder 排序号
+ * @param createdAt 创建时间
+ * @param updatedAt 更新时间
+ * @param conditions 适用条件（条件表达式，命中才适用本要求）
+ * @param minValue 限值下界（numeric/range 用；小数精度见 DB 列定义）
+ * @param maxValue 限值上界（numeric/range 用）
+ * @param targetValue 目标值（string 型要求的目标文案）
+ * @param expression 求值表达式（formula 型）
+ * @param unit 计量单位
+ * @param clause 标准原文条款号（溯源）
+ * @param sourcePage 标准原文出处页码（溯源）
+ * @param sourceHash 来源语料哈希（导入版本比对）
+ * @param brand 适用品牌（逻辑引用 M04 品牌码表；空=不限）
+ * @param model 适用型号（逻辑引用 M04 型号码表；空=不限）
+ * @param grade 适用等级（逻辑引用 M04 等级码表；空=不限）
+ * @param spec 适用规格（逻辑引用 M04 规格码表；空=不限）
+ * @param sieve 筛孔/筛径等附加维度（如砂筛析）
+ * @param remark 备注
  */
 @Serializable
 
 data class TechnicalRequirement (
 
+    /* 检测对象 code（复合主键之一） */
     @SerialName(value = "inspectionObjectCode")
     val inspectionObjectCode: kotlin.String,
 
+    /* 检测参数 code（复合主键之一） */
     @SerialName(value = "inspectionParameterCode")
     val inspectionParameterCode: kotlin.String,
 
+    /* 判定依据标准 code（复合主键之一） */
     @SerialName(value = "judgmentStandardCode")
     val judgmentStandardCode: kotlin.String,
 
+    /* 值类型 */
     @Contextual @SerialName(value = "valueType")
     val valueType: RequirementValueType,
 
+    /* 判定比较符 */
     @Contextual @SerialName(value = "comparison")
     val comparison: RequirementComparison,
 
+    /* 判定模式 */
     @Contextual @SerialName(value = "judgmentMode")
     val judgmentMode: RequirementJudgmentMode,
 
+    /* 核验状态 */
     @Contextual @SerialName(value = "verificationStatus")
     val verificationStatus: RequirementVerificationStatus,
 
+    /* 排序号 */
     @SerialName(value = "sortOrder")
     val sortOrder: kotlin.Int,
 
+    /* 创建时间 */
     @SerialName(value = "createdAt")
     val createdAt: kotlin.String,
 
+    /* 更新时间 */
     @SerialName(value = "updatedAt")
     val updatedAt: kotlin.String,
 
+    /* 适用条件（条件表达式，命中才适用本要求） */
     @SerialName(value = "conditions")
     val conditions: kotlin.String? = null,
 
+    /* 限值下界（numeric/range 用；小数精度见 DB 列定义） */
     @Contextual @SerialName(value = "minValue")
     val minValue: java.math.BigDecimal? = null,
 
+    /* 限值上界（numeric/range 用） */
     @Contextual @SerialName(value = "maxValue")
     val maxValue: java.math.BigDecimal? = null,
 
+    /* 目标值（string 型要求的目标文案） */
     @SerialName(value = "targetValue")
     val targetValue: kotlin.String? = null,
 
+    /* 求值表达式（formula 型） */
     @SerialName(value = "expression")
     val expression: kotlin.String? = null,
 
+    /* 计量单位 */
     @SerialName(value = "unit")
     val unit: kotlin.String? = null,
 
+    /* 标准原文条款号（溯源） */
     @SerialName(value = "clause")
     val clause: kotlin.String? = null,
 
+    /* 标准原文出处页码（溯源） */
     @SerialName(value = "sourcePage")
     val sourcePage: kotlin.Int? = null,
 
+    /* 来源语料哈希（导入版本比对） */
     @SerialName(value = "sourceHash")
     val sourceHash: kotlin.String? = null,
 
+    /* 适用品牌（逻辑引用 M04 品牌码表；空=不限） */
     @SerialName(value = "brand")
     val brand: kotlin.String? = null,
 
+    /* 适用型号（逻辑引用 M04 型号码表；空=不限） */
     @SerialName(value = "model")
     val model: kotlin.String? = null,
 
+    /* 适用等级（逻辑引用 M04 等级码表；空=不限） */
     @SerialName(value = "grade")
     val grade: kotlin.String? = null,
 
+    /* 适用规格（逻辑引用 M04 规格码表；空=不限） */
     @SerialName(value = "spec")
     val spec: kotlin.String? = null,
 
+    /* 筛孔/筛径等附加维度（如砂筛析） */
     @SerialName(value = "sieve")
     val sieve: kotlin.String? = null,
 
+    /* 备注 */
     @SerialName(value = "remark")
     val remark: kotlin.String? = null
 

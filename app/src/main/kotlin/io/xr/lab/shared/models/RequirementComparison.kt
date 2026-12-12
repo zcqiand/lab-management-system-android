@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
 
 
 /**
- * 
+ * 判定比较符
  *
  * Values: Underscore,Underscore2,Equal,range,eq
  */

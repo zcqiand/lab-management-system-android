@@ -30,7 +30,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 更新检测标准请求（仅传字段更新；code 主键不可改）
  *
  * @param name 
  * @param version 

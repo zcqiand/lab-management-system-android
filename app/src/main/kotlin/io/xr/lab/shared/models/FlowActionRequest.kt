@@ -30,26 +30,30 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 流程批量动作请求（提交/退回/撤回，对 ids 逐单生效）
  *
- * @param ids 
- * @param action 
- * @param `operator` 
- * @param reason 
+ * @param ids 接样单 ID 列表
+ * @param action 流程动作
+ * @param `operator` 操作人（写入流程历史）
+ * @param reason 退回/撤回原因
  */
 @Serializable
 
 data class FlowActionRequest (
 
+    /* 接样单 ID 列表 */
     @SerialName(value = "ids")
     val ids: kotlin.collections.List<kotlin.String>,
 
+    /* 流程动作 */
     @Contextual @SerialName(value = "action")
     val action: FlowAction,
 
+    /* 操作人（写入流程历史） */
     @SerialName(value = "operator")
     val `operator`: kotlin.String,
 
+    /* 退回/撤回原因 */
     @SerialName(value = "reason")
     val reason: kotlin.String? = null
 

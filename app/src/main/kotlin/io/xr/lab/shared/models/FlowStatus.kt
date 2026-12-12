@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
 
 
 /**
- * 
+ * 试验流程 8 阶段状态
  *
  * Values: receiving,task_assignment,data_entry,review,approval,issuance,archived,completed
  */

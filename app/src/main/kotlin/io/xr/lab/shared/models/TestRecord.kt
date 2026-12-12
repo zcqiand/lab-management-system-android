@@ -29,33 +29,37 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 检测记录（样品 × 检测参数一条实测记录，动态表单采集原值落 ext）
  *
- * @param id 
- * @param tenantId 
- * @param sampleId 
- * @param parameterCode 
+ * @param id 记录 ID
+ * @param tenantId 租户 ID
+ * @param sampleId 所属样品 ID（逻辑 FK → samples）
+ * @param parameterCode 检测参数 code（逻辑引用 M06，不强制）
  * @param ext 动态表单采集数据（key-value 原值 + 计算产物快照），缺省 {}。
- * @param requirement 
- * @param result 
- * @param createdAt 
- * @param updatedAt 
- * @param standardCode 
- * @param verdict 
+ * @param requirement 技术要求快照（录入时点的要求文案，报告/列表直读）
+ * @param result 实测结果快照
+ * @param createdAt 创建时间
+ * @param updatedAt 更新时间
+ * @param standardCode 检测依据标准 code（逻辑引用 M06，不强制）
+ * @param verdict 判定结论快照（自动/人工判定产物）
  */
 @Serializable
 
 data class TestRecord (
 
+    /* 记录 ID */
     @SerialName(value = "id")
     val id: kotlin.String,
 
+    /* 租户 ID */
     @SerialName(value = "tenantId")
     val tenantId: kotlin.String,
 
+    /* 所属样品 ID（逻辑 FK → samples） */
     @SerialName(value = "sampleId")
     val sampleId: kotlin.String,
 
+    /* 检测参数 code（逻辑引用 M06，不强制） */
     @SerialName(value = "parameterCode")
     val parameterCode: kotlin.String,
 
@@ -63,21 +67,27 @@ data class TestRecord (
     @Contextual @SerialName(value = "ext")
     val ext: kotlin.collections.Map<kotlin.String, kotlinx.serialization.json.JsonElement>,
 
+    /* 技术要求快照（录入时点的要求文案，报告/列表直读） */
     @SerialName(value = "requirement")
     val requirement: kotlin.String,
 
+    /* 实测结果快照 */
     @SerialName(value = "result")
     val result: kotlin.String,
 
+    /* 创建时间 */
     @SerialName(value = "createdAt")
     val createdAt: kotlin.String,
 
+    /* 更新时间 */
     @SerialName(value = "updatedAt")
     val updatedAt: kotlin.String,
 
+    /* 检测依据标准 code（逻辑引用 M06，不强制） */
     @SerialName(value = "standardCode")
     val standardCode: kotlin.String? = null,
 
+    /* 判定结论快照（自动/人工判定产物） */
     @SerialName(value = "verdict")
     val verdict: kotlin.String? = null
 

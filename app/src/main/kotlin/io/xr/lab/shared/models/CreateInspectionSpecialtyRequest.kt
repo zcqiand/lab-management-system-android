@@ -29,7 +29,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 创建检测专项请求（字段语义同 InspectionSpecialty 实体）
  *
  * @param code 
  * @param officialNo 

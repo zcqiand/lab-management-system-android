@@ -29,7 +29,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 四码表通用更新请求（仅传字段更新；code 主键不可改）
  *
  * @param inspectionObjectCode 
  * @param name 

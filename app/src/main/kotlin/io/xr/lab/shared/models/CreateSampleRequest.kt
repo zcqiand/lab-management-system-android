@@ -29,7 +29,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 创建样品请求（字段语义同 Sample 实体）
  *
  * @param receiptId 
  * @param sampleCode 

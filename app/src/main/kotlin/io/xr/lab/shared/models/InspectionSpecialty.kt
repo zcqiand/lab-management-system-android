@@ -29,42 +29,50 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 检测专项（能力字典顶层分类）
  *
- * @param code 
- * @param officialNo 
- * @param name 
- * @param isOfficial 
- * @param enabled 
- * @param sortOrder 
- * @param createdAt 
- * @param updatedAt 
+ * @param code 专项 code（主键）
+ * @param officialNo 官方编号（资质认定证书附表编号等）
+ * @param name 专项名称
+ * @param isOfficial 是否官方专项
+ * @param enabled 是否启用
+ * @param sortOrder 排序号
+ * @param createdAt 创建时间
+ * @param updatedAt 更新时间
  */
 @Serializable
 
 data class InspectionSpecialty (
 
+    /* 专项 code（主键） */
     @SerialName(value = "code")
     val code: kotlin.String,
 
+    /* 官方编号（资质认定证书附表编号等） */
     @SerialName(value = "officialNo")
     val officialNo: kotlin.String,
 
+    /* 专项名称 */
     @SerialName(value = "name")
     val name: kotlin.String,
 
+    /* 是否官方专项 */
     @SerialName(value = "isOfficial")
     val isOfficial: kotlin.Boolean,
 
+    /* 是否启用 */
     @SerialName(value = "enabled")
     val enabled: kotlin.Boolean,
 
+    /* 排序号 */
     @SerialName(value = "sortOrder")
     val sortOrder: kotlin.Int,
 
+    /* 创建时间 */
     @SerialName(value = "createdAt")
     val createdAt: kotlin.String,
 
+    /* 更新时间 */
     @SerialName(value = "updatedAt")
     val updatedAt: kotlin.String
 

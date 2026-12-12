@@ -30,38 +30,45 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 检测参数（最小检测粒度，计算方法/技术要求/检测记录的挂靠点）
  *
- * @param code 
- * @param name 
- * @param sourceType 
- * @param sortOrder 
- * @param createdAt 
- * @param updatedAt 
- * @param unit 
+ * @param code 参数 code（主键）
+ * @param name 参数名称
+ * @param sourceType 来源类型（官方/自建）
+ * @param sortOrder 排序号
+ * @param createdAt 创建时间
+ * @param updatedAt 更新时间
+ * @param unit 计量单位
  */
 @Serializable
 
 data class InspectionParameter (
 
+    /* 参数 code（主键） */
     @SerialName(value = "code")
     val code: kotlin.String,
 
+    /* 参数名称 */
     @SerialName(value = "name")
     val name: kotlin.String,
 
+    /* 来源类型（官方/自建） */
     @Contextual @SerialName(value = "sourceType")
     val sourceType: InspectionParameterSourceType,
 
+    /* 排序号 */
     @SerialName(value = "sortOrder")
     val sortOrder: kotlin.Int,
 
+    /* 创建时间 */
     @SerialName(value = "createdAt")
     val createdAt: kotlin.String,
 
+    /* 更新时间 */
     @SerialName(value = "updatedAt")
     val updatedAt: kotlin.String,
 
+    /* 计量单位 */
     @SerialName(value = "unit")
     val unit: kotlin.String? = null
 

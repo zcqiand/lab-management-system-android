@@ -29,7 +29,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 创建检测记录请求（字段语义同 TestRecord 实体）
  *
  * @param sampleId 
  * @param parameterCode 

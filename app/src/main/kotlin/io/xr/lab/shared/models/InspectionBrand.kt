@@ -29,42 +29,50 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 品牌码表（M04 四码表之一）
  *
- * @param code 
- * @param tenantId 
- * @param name 
- * @param sortOrder 
- * @param createdAt 
- * @param updatedAt 
- * @param inspectionObjectCode 
- * @param remark 
+ * @param code 品牌 code（主键）
+ * @param tenantId 租户 ID
+ * @param name 品牌名称
+ * @param sortOrder 排序号
+ * @param createdAt 创建时间
+ * @param updatedAt 更新时间
+ * @param inspectionObjectCode 归属检测对象 code（逻辑 FK → inspection_objects，不强制）
+ * @param remark 备注
  */
 @Serializable
 
 data class InspectionBrand (
 
+    /* 品牌 code（主键） */
     @SerialName(value = "code")
     val code: kotlin.String,
 
+    /* 租户 ID */
     @SerialName(value = "tenantId")
     val tenantId: kotlin.String,
 
+    /* 品牌名称 */
     @SerialName(value = "name")
     val name: kotlin.String,
 
+    /* 排序号 */
     @SerialName(value = "sortOrder")
     val sortOrder: kotlin.Int,
 
+    /* 创建时间 */
     @SerialName(value = "createdAt")
     val createdAt: kotlin.String,
 
+    /* 更新时间 */
     @SerialName(value = "updatedAt")
     val updatedAt: kotlin.String,
 
+    /* 归属检测对象 code（逻辑 FK → inspection_objects，不强制） */
     @SerialName(value = "inspectionObjectCode")
     val inspectionObjectCode: kotlin.String? = null,
 
+    /* 备注 */
     @SerialName(value = "remark")
     val remark: kotlin.String? = null
 

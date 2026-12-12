@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
 
 
 /**
- * 
+ * 合同状态
  *
  * Values: active,archived
  */

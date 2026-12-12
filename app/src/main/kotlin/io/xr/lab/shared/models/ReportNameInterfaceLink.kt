@@ -29,18 +29,20 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 报告名称↔界面关联行
  *
- * @param reportNameCode 
- * @param reportNameInterfaceCode 
+ * @param reportNameCode 报告名称 code
+ * @param reportNameInterfaceCode 报告名称界面 code
  */
 @Serializable
 
 data class ReportNameInterfaceLink (
 
+    /* 报告名称 code */
     @SerialName(value = "reportNameCode")
     val reportNameCode: kotlin.String,
 
+    /* 报告名称界面 code */
     @SerialName(value = "reportNameInterfaceCode")
     val reportNameInterfaceCode: kotlin.String
 

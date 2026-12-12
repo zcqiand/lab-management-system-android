@@ -30,7 +30,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 创建接样单请求（字段语义同 SampleReceipt 实体；流程状态由服务端初始化）
  *
  * @param contractId 
  * @param commissionCode 

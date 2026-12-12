@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
 
 
 /**
- * 
+ * 技术要求核验状态
  *
  * Values: draft,reviewed,verified,rejected
  */

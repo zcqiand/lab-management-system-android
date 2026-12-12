@@ -29,22 +29,25 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * 项目↔报告名称关联行
  *
- * @param inspectionObjectCode 
- * @param reportNameCode 
- * @param remark 
+ * @param inspectionObjectCode 检测项目 code
+ * @param reportNameCode 报告名称 code
+ * @param remark 备注
  */
 @Serializable
 
 data class ObjectReportNameLink (
 
+    /* 检测项目 code */
     @SerialName(value = "inspectionObjectCode")
     val inspectionObjectCode: kotlin.String,
 
+    /* 报告名称 code */
     @SerialName(value = "reportNameCode")
     val reportNameCode: kotlin.String,
 
+    /* 备注 */
     @SerialName(value = "remark")
     val remark: kotlin.String? = null
 
