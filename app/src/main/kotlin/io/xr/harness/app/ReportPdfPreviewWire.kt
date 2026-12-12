@@ -140,7 +140,7 @@ private fun pdfReceiptsApi(
   return io.xr.lab.shared.api.ReceiptsApi(
       baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
       httpClientEngine = ApiGlue.httpClientEngine(),
-      httpClientConfig = ApiGlue.bearerClientConfig(tokens),
+      httpClientConfig = ApiGlue.bearerClientConfig(tokens, ApiGlue.normalizeBaseURL(baseUrl)),
   )
 }
 
@@ -153,7 +153,7 @@ private fun pdfReportNamesApi(
   return ReportNamesApi(
       baseUrl = rulesBaseUrl(isProdBuild),
       httpClientEngine = ApiGlue.httpClientEngine(),
-      httpClientConfig = ApiGlue.bearerClientConfig(tokens),
+      httpClientConfig = ApiGlue.bearerClientConfig(tokens, rulesBaseUrl(isProdBuild)),
   )
 }
 
@@ -164,7 +164,7 @@ private fun pdfDictionaryApi(
   return InspectionDictionaryApi(
       baseUrl = rulesBaseUrl(isProdBuild),
       httpClientEngine = ApiGlue.httpClientEngine(),
-      httpClientConfig = ApiGlue.bearerClientConfig(tokens),
+      httpClientConfig = ApiGlue.bearerClientConfig(tokens, rulesBaseUrl(isProdBuild)),
   )
 }
 
@@ -175,6 +175,6 @@ private fun pdfTechReqsApi(
   return TechnicalRequirementsApi(
       baseUrl = rulesBaseUrl(isProdBuild),
       httpClientEngine = ApiGlue.httpClientEngine(),
-      httpClientConfig = ApiGlue.bearerClientConfig(tokens),
+      httpClientConfig = ApiGlue.bearerClientConfig(tokens, rulesBaseUrl(isProdBuild)),
   )
 }

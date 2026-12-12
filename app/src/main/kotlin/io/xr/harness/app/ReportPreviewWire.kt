@@ -62,7 +62,7 @@ private fun previewSamplesApi(
   return SamplesApi(
       baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
       httpClientEngine = ApiGlue.httpClientEngine(),
-      httpClientConfig = ApiGlue.bearerClientConfig(tokens),
+      httpClientConfig = ApiGlue.bearerClientConfig(tokens, ApiGlue.normalizeBaseURL(baseUrl)),
   )
 }
 
@@ -74,6 +74,6 @@ private fun previewRecordsApi(
   return TestRecordsApi(
       baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
       httpClientEngine = ApiGlue.httpClientEngine(),
-      httpClientConfig = ApiGlue.bearerClientConfig(tokens),
+      httpClientConfig = ApiGlue.bearerClientConfig(tokens, ApiGlue.normalizeBaseURL(baseUrl)),
   )
 }

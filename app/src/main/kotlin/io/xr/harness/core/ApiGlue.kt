@@ -8,7 +8,12 @@ import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.plugins.auth.providers.bearer
 import io.ktor.http.HttpStatusCode
+import io.xr.lab.shared.api.AuthApi
 import io.xr.lab.shared.models.ErrorResponse
+import io.xr.lab.shared.models.RefreshTokenRequest
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 
 /**
@@ -68,6 +73,13 @@ class TokenHolder {
 object ApiGlue {
   val json = Json { ignoreUnknownKeys = true }
 
+  /**
+   * 会话失效回调缝（swift APIGlue.onUnauthorized 同构，401 语义批 T2/T3）： refresh 链失败（含 refresh 端点自身 401）或无
+   * refreshToken 时由 bearer refreshTokens 触发； App 层注入清密态回登录（接线归 D3/Task 3，本任务只定义缝）。 @Volatile： UI
+   * 线程写、ktor 请求协程读。
+   */
+  @Volatile var onUnauthorized: (() -> Unit)? = null
+
   private const val SCHEME_DELIMITER_LEN = 3
 
   /**
@@ -96,17 +108,110 @@ object ApiGlue {
     return noTrail
   }
 
+  /** refresh 单飞锁（全局单例）：并发多 401 跨 client 只触发一次 authRefresh，其余等锁后走 fast-path 吃现值。 */
+  private val refreshMutex = Mutex()
+
+  /** 登录端点路径（refreshTokens 排除段：登录自身 401 是凭据错不是会话过期，不接火）。 */
+  private const val NATIVE_LOGIN_PATH = "/api/auth/native-login"
+
   /**
    * 生成 Api 类组装配置：token 经 ktor Auth bearer 插件注入——生成层 `authentications` 为 null（jvm-ktor client
    * 模式未注册鉴权方案），`setBearerToken` 是死路，实证 2026-10-19。 生成 Api 类（AuthApi 等）即 ApiClient 子类，构造传 baseUrl +
-   * 本配置即可，无需外层 ApiClient。
+   * 本配置即可，无需外层 ApiClient。 baseUrl 供 refreshTokens 回调（authRefresh 端点域随会话后端）。
+   *
+   * 过期自动续期链（401 语义批 T2，react http-client 正典移植）：ktor 插件在 401+`WWW-Authenticate` 挑战头时调
+   * refreshTokens——返回 BearerTokens 即自动重放原请求，返回 null 则 401 原样上浮；重放再 401 由插件 AuthCircuitBreaker
+   * 终止（不二次 refresh）。 native-login 自身 401 在此排除（登录失败不触发会话失效回路，D2 评审 焦点；refresh 端点重入由内层 client 无
+   * bearer 配置结构性排除）。 全链行为 BearerRefreshChainTest 钉。
    */
-  fun bearerClientConfig(tokens: TokenHolder): (HttpClientConfig<*>) -> Unit = { config ->
-    config.install(Auth) {
-      bearer {
-        loadTokens { tokens.accessToken?.let { BearerTokens(accessToken = it, refreshToken = "") } }
+  fun bearerClientConfig(tokens: TokenHolder, baseUrl: String): (HttpClientConfig<*>) -> Unit =
+      { config ->
+        config.install(Auth) {
+          bearer {
+            loadTokens {
+              tokens.accessToken?.let { BearerTokens(accessToken = it, refreshToken = "") }
+            }
+            // K2 2.2.10 × ktor 3.6.0（metadata mv 2.3.0）尾随 lambda 直传时 refreshTokens 形参类型推不出
+            // （SuspendFunction2/1 假性失配，本任务实证）；期望类型改由本地 val 显式注解提供绕开。
+            val refreshBlock:
+                suspend (
+                    io.ktor.client.plugins.auth.providers.RefreshTokensParams
+                ) -> BearerTokens? =
+                { params ->
+                  // 登录自身 401（凭据错）不接火：按请求路径排除，登录失败不触发会话失效回路。
+                  if (params.response.call.request.url.encodedPath == NATIVE_LOGIN_PATH) {
+                    null
+                  } else {
+                    // 内层 AuthApi 复用外层 client 引擎（同 CIO keepAlive 配置；测试面=同一 MockEngine 可观测）
+                    refreshWithSingleFlight(params.client.engine, tokens, baseUrl)
+                  }
+                }
+            refreshTokens(refreshBlock)
+          }
+        }
+      }
+
+  /**
+   * refresh 单飞段：进锁前快照调用时 accessToken；锁内现值不同=已被并发刷新轮换 → 零网络直返现值，否则发 authRefresh。 全局 Mutex 覆盖跨 client
+   * 的并发窗（单屏各自起 client 的家族 seam 形态）。
+   */
+  private suspend fun refreshWithSingleFlight(
+      engine: HttpClientEngine,
+      tokens: TokenHolder,
+      baseUrl: String,
+  ): BearerTokens? {
+    val observedAccess = tokens.accessToken
+    return refreshMutex.withLock {
+      val currentAccess = tokens.accessToken
+      if (currentAccess != null && currentAccess != observedAccess) {
+        BearerTokens(accessToken = currentAccess, refreshToken = tokens.refreshToken ?: "")
+      } else {
+        refreshViaAuthApi(engine, tokens, baseUrl)
       }
     }
+  }
+
+  /**
+   * authRefresh 回调段：无 refreshToken（未登录残留态）不发网络，直接 onUnauthorized + null（插件使 401 上浮，调用方 mapHttpError
+   * 落 SessionExpired）； authRefresh 走内层 AuthApi **无 bearer 配置**（防死循环——refresh 端点自身 401 不重入 refresh）；
+   * 非 200/异常统一 onUnauthorized + null（会话清密回登录归 D3 的回调接线）。 CancellationException 原样重抛（runCatching
+   * 不吞协程取消）。
+   */
+  private suspend fun refreshViaAuthApi(
+      engine: HttpClientEngine,
+      tokens: TokenHolder,
+      baseUrl: String,
+  ): BearerTokens? {
+    val refreshToken = tokens.refreshToken
+    if (refreshToken.isNullOrBlank()) {
+      ApiGlue.onUnauthorized?.invoke()
+      return null
+    }
+    return runCatching {
+          AuthApi(baseUrl = baseUrl, httpClientEngine = engine)
+              .authRefresh(RefreshTokenRequest(refreshToken))
+        }
+        .fold(
+            onSuccess = { resp ->
+              if (!resp.success) {
+                ApiGlue.onUnauthorized?.invoke()
+                null
+              } else {
+                val body = resp.body()
+                tokens.accessToken = body.token
+                // 服务器可省略 refreshToken（契约可空）：缺省保存量，不让下次续期无谓失效
+                tokens.refreshToken = body.refreshToken ?: tokens.refreshToken
+                BearerTokens(accessToken = body.token, refreshToken = tokens.refreshToken ?: "")
+              }
+            },
+            onFailure = { e ->
+              if (e is CancellationException) {
+                throw e
+              }
+              ApiGlue.onUnauthorized?.invoke()
+              null
+            },
+        )
   }
 
   /**

@@ -11,6 +11,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.xr.harness.core.ApiGlue
+import io.xr.harness.core.AuthError
 import io.xr.harness.core.PrintApi
 import io.xr.harness.core.PrintError
 import io.xr.harness.core.PrintManifestItem
@@ -44,15 +45,21 @@ private const val SERVER_ERROR_FLOOR = 500
  * 不入 KnownBackends（独立渲染器），基址按设计 D6.2 经 printBaseUrl(isProdBuild) 固定映射独立解析，无 prefs 面。
  *
  * 错误映射照 react assertPrintOk：!ok → 解 {message}；status≥500 或解不动 → PrintServiceUnreachable； 否则
- * PrintError(message)。传输层异常归一 PrintServiceUnreachable（seam 边界同款）。 print 401 走
- * PrintError(UNAUTHORIZED message) 上浮，不触发 Auth bearer 刷新——bearer 插件仅在 401 时按 loadTokens 重试同
- * token，无害。
+ * PrintError(message)。传输层异常归一 PrintServiceUnreachable（seam 边界同款）。 print 请求带会话 token，401（过期） 归会话
+ * refresh 链——bearerClientConfig 的 baseUrl 传会话后端基址（authRefresh 端点属会话域，非 print 服务）， 会话未配置即抛
+ * ClientNotConfigured（receiptsApi 同款）；print 自身语义错误仍走 PrintError 上浮。
  */
 fun printApi(store: SessionStore, tokens: TokenHolder, isProdBuild: Boolean): PrintApi {
-  // store 形参仅占调用面形状（见 KDoc）：print 基址独立于会话后端选择，此处无消费位。
+  // bearer baseUrl=会话后端：print 401（会话过期）经 refresh 链续期后重放；print 基址仍独立走 printBaseUrl。
+  val sessionBaseUrl =
+      ApiGlue.normalizeBaseURL(store.baseUrl ?: throw AuthError.ClientNotConfigured())
   return KtorPrintApi(
       baseUrl = printBaseUrl(isProdBuild),
-      client = HttpClient(ApiGlue.httpClientEngine(), ApiGlue.bearerClientConfig(tokens)),
+      client =
+          HttpClient(
+              ApiGlue.httpClientEngine(),
+              ApiGlue.bearerClientConfig(tokens, sessionBaseUrl),
+          ),
   )
 }
 

@@ -60,7 +60,7 @@ private fun reportNamesApi(
   return ReportNamesApi(
       baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
       httpClientEngine = ApiGlue.httpClientEngine(),
-      httpClientConfig = ApiGlue.bearerClientConfig(tokens),
+      httpClientConfig = ApiGlue.bearerClientConfig(tokens, ApiGlue.normalizeBaseURL(baseUrl)),
   )
 }
 
@@ -72,6 +72,6 @@ private fun samplesExtApi(
   return SamplesApi(
       baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
       httpClientEngine = ApiGlue.httpClientEngine(),
-      httpClientConfig = ApiGlue.bearerClientConfig(tokens),
+      httpClientConfig = ApiGlue.bearerClientConfig(tokens, ApiGlue.normalizeBaseURL(baseUrl)),
   )
 }

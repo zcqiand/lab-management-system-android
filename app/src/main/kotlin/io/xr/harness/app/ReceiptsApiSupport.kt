@@ -17,7 +17,7 @@ internal fun receiptsApi(
   return ReceiptsApi(
       baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
       httpClientEngine = ApiGlue.httpClientEngine(),
-      httpClientConfig = ApiGlue.bearerClientConfig(tokens),
+      httpClientConfig = ApiGlue.bearerClientConfig(tokens, ApiGlue.normalizeBaseURL(baseUrl)),
   )
 }
 

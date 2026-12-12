@@ -34,7 +34,8 @@ fun loginSeam(
             AuthApi(
                 baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
                 httpClientEngine = ApiGlue.httpClientEngine(),
-                httpClientConfig = ApiGlue.bearerClientConfig(tokens),
+                httpClientConfig =
+                    ApiGlue.bearerClientConfig(tokens, ApiGlue.normalizeBaseURL(baseUrl)),
             )
         val resp = authApi.authNativeLogin(LoginRequest(username = username, password = password))
         if (!resp.success) {
@@ -83,7 +84,8 @@ fun whoamiSeam(
             AuthApi(
                 baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
                 httpClientEngine = ApiGlue.httpClientEngine(),
-                httpClientConfig = ApiGlue.bearerClientConfig(tokens),
+                httpClientConfig =
+                    ApiGlue.bearerClientConfig(tokens, ApiGlue.normalizeBaseURL(baseUrl)),
             )
         val resp = authApi.authGetCurrentUser()
         if (!resp.success) {
@@ -119,7 +121,8 @@ fun logoutSeam(
         AuthApi(
                 baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
                 httpClientEngine = ApiGlue.httpClientEngine(),
-                httpClientConfig = ApiGlue.bearerClientConfig(tokens),
+                httpClientConfig =
+                    ApiGlue.bearerClientConfig(tokens, ApiGlue.normalizeBaseURL(baseUrl)),
             )
             .authLogout(AuthLogoutRequest(token = access))
       } catch (e: Exception) {
@@ -144,7 +147,8 @@ fun listTenantsSeam(
             AuthApi(
                 baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
                 httpClientEngine = ApiGlue.httpClientEngine(),
-                httpClientConfig = ApiGlue.bearerClientConfig(tokens),
+                httpClientConfig =
+                    ApiGlue.bearerClientConfig(tokens, ApiGlue.normalizeBaseURL(baseUrl)),
             )
         val resp = authApi.authGetCurrentUser()
         if (!resp.success) {
@@ -184,7 +188,8 @@ fun switchTenantSeam(
             AuthApi(
                 baseUrl = ApiGlue.normalizeBaseURL(baseUrl),
                 httpClientEngine = ApiGlue.httpClientEngine(),
-                httpClientConfig = ApiGlue.bearerClientConfig(tokens),
+                httpClientConfig =
+                    ApiGlue.bearerClientConfig(tokens, ApiGlue.normalizeBaseURL(baseUrl)),
             )
         val resp = authApi.authSwitchTenant(SwitchTenantRequest(tenantId = tenantId))
         if (!resp.success) {
