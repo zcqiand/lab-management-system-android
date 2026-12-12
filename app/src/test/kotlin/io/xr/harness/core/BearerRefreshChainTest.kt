@@ -15,6 +15,7 @@ import io.ktor.http.headersOf
 import io.xr.harness.Fn
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -53,6 +54,8 @@ class BearerRefreshChainTest {
       private val refreshStatus: HttpStatusCode = HttpStatusCode.OK,
       // true=业务面连新 token 也拒（重放再 401 终止测的拒绝面）。
       private val alwaysRejectBusiness: Boolean = false,
+      // 非 null=掉队测：/api/receipts/B 首发挂起，直到 A 的重放（已轮换）到达才放行 B 的 401。
+      private val deferredB: CompletableDeferred<Unit>? = null,
   ) {
     val refreshCalls = AtomicInteger(0)
     val loginCalls = AtomicInteger(0)
@@ -78,9 +81,15 @@ class BearerRefreshChainTest {
           // 业务面：新 token 的重放 200（alwaysReject 除外），其余（含无头/旧 token）一律裸 401。
           businessCalls.incrementAndGet()
           val authHeader = request.headers[HttpHeaders.Authorization]
-          if (!alwaysRejectBusiness && authHeader == "Bearer $NEW_ACCESS") {
+          val accepted = !alwaysRejectBusiness && authHeader == "Bearer $NEW_ACCESS"
+          if (accepted) {
+            // A 的重放到达=轮换完成且单飞锁已释放——此刻放行 B 的挂起 401（掉队处理时点确定性钉）。
+            deferredB?.complete(Unit)
             respond("""{"ok":true}""", HttpStatusCode.OK, jsonHeaders())
           } else {
+            if (path == "/api/receipts/B" && deferredB != null) {
+              deferredB.await()
+            }
             businessAuthHeaders.add(authHeader ?: "")
             respond(ERROR_BODY, HttpStatusCode.Unauthorized, jsonHeaders())
           }
@@ -249,6 +258,42 @@ class BearerRefreshChainTest {
       assertEquals(0, unauthorized.get(), "refresh 自身成功不得触发会话失效回调")
       assertEquals(NEW_ACCESS, holder.accessToken)
       assertEquals(ROTATED_REFRESH, holder.refreshToken)
+    } finally {
+      ApiGlue.onUnauthorized = null
+    }
+  }
+
+  /**
+   * 掉队 401（复审 round 2 钉）：B 的陈旧 401 处理晚于 A 的轮换完成——快照必须按**该请求发送时**携带的 token （STALE≠现值 NEW → fast-path
+   * 零网络），不得按 401 处理时刻现值（==现值 → 二次真实 authRefresh）。 时序确定性由 fixture 闩钉：B 首发挂起，直到 A 重放（=轮换完成且锁已释放）到达才放行
+   * B 的 401。
+   */
+  @Test
+  @Fn(["M01.F05.I04"])
+  fun `掉队 401 晚于轮换完成处理——按发送时 token 快照零二次刷新`() {
+    val deferredB = CompletableDeferred<Unit>()
+    val fixture = Fixture(deferredB = deferredB)
+    val holder =
+        TokenHolder().apply {
+          accessToken = STALE_ACCESS
+          refreshToken = "rt-1"
+        }
+    val unauthorized = AtomicInteger(0)
+    ApiGlue.onUnauthorized = { unauthorized.incrementAndGet() }
+    try {
+      val client = HttpClient(fixture.engine(), ApiGlue.bearerClientConfig(holder, BASE_URL))
+      runBlocking {
+        val b = async { client.get("$BASE_URL/api/receipts/B") }
+        val a = async { client.get("$BASE_URL/api/receipts/A") }
+        assertEquals(HttpStatusCode.OK, a.await().status)
+        assertEquals(HttpStatusCode.OK, b.await().status, "掉队 B 走 fast-path 拿新 token 重放终 200")
+      }
+      assertEquals(
+          1,
+          fixture.refreshCalls.get(),
+          "掉队 401 处理晚于轮换完成：不得发起第二次真实 authRefresh",
+      )
+      assertEquals(0, unauthorized.get())
     } finally {
       ApiGlue.onUnauthorized = null
     }

@@ -167,6 +167,9 @@ object ApiGlue {
       val hook: suspend (Sender, HttpRequestBuilder) -> HttpClientCall = { sender, request ->
         // ① 注入现值 token（非 null 即注入——原 bearer loadTokens 等价语义）
         tokens.accessToken?.let { request.headers[HttpHeaders.Authorization] = "Bearer $it" }
+        // 快照=该请求**发送时**携带的 token（复审 round 2）：掉队 401 的处理时刻可能晚于他人轮换完成，
+        // 处理时现值≠发送时 token → fast-path 零网络；按处理时刻捕获会误判「没人刷过」多耗一次真实 refresh。
+        val sentToken = request.headers[HttpHeaders.Authorization]?.removePrefix("Bearer ")
         // ② 首发实发（钩子内 execute=下一环节真发送，不重入本钩子）
         val first = sender.execute(request)
         if (passthrough(first, request)) {
@@ -174,7 +177,7 @@ object ApiGlue {
           first
         } else {
           // ③ 单飞刷新（Mutex + 快路径 + onUnauthorized 归 refreshWithSingleFlight）
-          val refreshed = refreshWithSingleFlight(first.client.engine, tokens, baseUrl)
+          val refreshed = refreshWithSingleFlight(sentToken, first.client.engine, tokens, baseUrl)
           if (refreshed == null) {
             first
           } else {
@@ -205,15 +208,16 @@ object ApiGlue {
   }
 
   /**
-   * refresh 单飞段：进锁前快照调用时 accessToken；锁内现值不同=已被并发刷新轮换 → 零网络直返现值，否则发 authRefresh。 全局 Mutex 覆盖跨 client
+   * refresh 单飞段：快照=该请求发送时携带的 token（钩子注入后捕获，复审 round 2 修——不得按 401 处理时刻现值捕获， 否则掉队 401
+   * 晚于他人轮换完成时误判并多耗一次真实 refresh）；锁内现值≠快照=已被并发刷新轮换 → 零网络直返现值， 否则发 authRefresh。 全局 Mutex 覆盖跨 client
    * 的并发窗（单屏各自起 client 的家族 seam 形态）。
    */
   private suspend fun refreshWithSingleFlight(
+      observedAccess: String?,
       engine: HttpClientEngine,
       tokens: TokenHolder,
       baseUrl: String,
   ): BearerTokens? {
-    val observedAccess = tokens.accessToken
     return refreshMutex.withLock {
       val currentAccess = tokens.accessToken
       if (currentAccess != null && currentAccess != observedAccess) {
