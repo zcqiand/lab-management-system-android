@@ -257,13 +257,15 @@ class ReceiptFormViewModelTest {
     assertTrue(captured.isEmpty(), "校验失败不许打端点")
     assertEquals(done?.errors, vm.state.value.errors, "errors 同步进 state")
 
-    // 单缺 contractId/categoryCode：errors 只含两键，仍不打端点
-    val vm2 = newVm(engine = capturingEngine().first)
+    // 单缺 contractId/categoryCode：errors 只含两键，仍不打端点（断言落 vm2 自己的捕获列表——
+    // 评审 Important 修复：旧写法丢弃 vm2 捕获列表、错assert vm1 列表恒空，「不发请求」未被验证）
+    val (engine2, captured2) = capturingEngine()
+    val vm2 = newVm(engine = engine2)
     vm2.onFieldChange("commissionCode", "WT-2026-001")
     var done2: ReceiptFormUiState? = null
     vm2.submit(EMPTY_SOURCES) { done2 = it }
     assertEquals(setOf("contractId", "categoryCode"), done2?.errors, "已填键不再标错")
-    assertTrue(captured.isEmpty())
+    assertTrue(captured2.isEmpty(), "两缺键情形同样提前返回，不打端点")
   }
 
   @Test
