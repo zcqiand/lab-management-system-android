@@ -42,13 +42,14 @@ fun reportPdfReceiptSeam(
 
 /** 报告名称清单缝（react initReportTemplateData 的 reportNamesListReportNames 半边同位；页大小 200 镜像家族）。 */
 fun reportPdfReportNamesSeam(
+    store: SessionStore,
     tokens: TokenHolder,
     isProdBuild: Boolean,
 ): suspend () -> List<ReportNameRow> {
   return {
     try {
       val resp =
-          pdfReportNamesApi(tokens, isProdBuild)
+          pdfReportNamesApi(store, tokens, isProdBuild)
               .reportNamesListReportNames(page = 1, pageSize = 200, keyword = null)
       requireOk(resp)
       resp.body().items.map { r ->
@@ -70,12 +71,14 @@ fun reportPdfReportNamesSeam(
 
 /** RN→参数关联缝（react initReportTemplateData 的 reportNameParameterLinks 半边同位）。 */
 fun reportPdfLinksSeam(
+    store: SessionStore,
     tokens: TokenHolder,
     isProdBuild: Boolean,
 ): suspend () -> List<RnParamLink> {
   return {
     try {
-      val resp = pdfReportNamesApi(tokens, isProdBuild).reportNamesListReportNameParameterLinks()
+      val resp =
+          pdfReportNamesApi(store, tokens, isProdBuild).reportNamesListReportNameParameterLinks()
       requireOk(resp)
       resp.body().items.map { l ->
         RnParamLink(
@@ -96,17 +99,19 @@ fun reportPdfLinksSeam(
  * TemplateParameter/TechReq（限值 Int→Double 数值同域，comparison/valueType 取枚举 .value 文案）。
  */
 fun reportPdfSeedSeam(
+    store: SessionStore,
     tokens: TokenHolder,
     isProdBuild: Boolean,
 ): suspend () -> Pair<List<TemplateParameter>, List<TechReq>> {
   return {
     try {
       val respParams =
-          pdfDictionaryApi(tokens, isProdBuild)
+          pdfDictionaryApi(store, tokens, isProdBuild)
               .inspectionDictionaryListParameters(page = 1, pageSize = 200, keyword = null)
       requireOk(respParams)
       val respReqs =
-          pdfTechReqsApi(tokens, isProdBuild).technicalRequirementsListTechnicalRequirements()
+          pdfTechReqsApi(store, tokens, isProdBuild)
+              .technicalRequirementsListTechnicalRequirements()
       requireOk(respReqs)
       val parameters = respParams.body().items.map { TemplateParameter(it.code, it.name) }
       val techReqs = respReqs.body().map(::toTechReq)
@@ -144,37 +149,48 @@ private fun pdfReceiptsApi(
   )
 }
 
-// rules 域三 client（report-names / 参数字典 / 技术要求）：基址走 rulesBaseUrl(isProdBuild)——rules 域直连
+// rules 域三 client（report-names / 参数字典 / 技术要求）：请求基址走 rulesBaseUrl(isProdBuild)——rules 域直连
 // 改造后这三面不在整站后端（react 侧 legacy-client resolveRequestUrl 同面分流），android 固定映射无 prefs 面。
+// **刷新域=会话后端（print 同款不变式，2026-12-12 评审 Important 修复）**：authRefresh 端点属会话域，
+// bearerConfig 一律传会话基址——原误传 rulesBaseUrl 会使 refresh 打到 rules 服务打不通。
 private fun pdfReportNamesApi(
+    store: SessionStore,
     tokens: TokenHolder,
     isProdBuild: Boolean,
 ): ReportNamesApi {
+  val sessionBaseUrl =
+      ApiGlue.normalizeBaseURL(store.baseUrl ?: throw AuthError.ClientNotConfigured())
   return ReportNamesApi(
       baseUrl = rulesBaseUrl(isProdBuild),
       httpClientEngine = ApiGlue.httpClientEngine(),
-      httpClientConfig = ApiGlue.bearerClientConfig(tokens, rulesBaseUrl(isProdBuild)),
+      httpClientConfig = ApiGlue.bearerClientConfig(tokens, sessionBaseUrl),
   )
 }
 
 private fun pdfDictionaryApi(
+    store: SessionStore,
     tokens: TokenHolder,
     isProdBuild: Boolean,
 ): InspectionDictionaryApi {
+  val sessionBaseUrl =
+      ApiGlue.normalizeBaseURL(store.baseUrl ?: throw AuthError.ClientNotConfigured())
   return InspectionDictionaryApi(
       baseUrl = rulesBaseUrl(isProdBuild),
       httpClientEngine = ApiGlue.httpClientEngine(),
-      httpClientConfig = ApiGlue.bearerClientConfig(tokens, rulesBaseUrl(isProdBuild)),
+      httpClientConfig = ApiGlue.bearerClientConfig(tokens, sessionBaseUrl),
   )
 }
 
 private fun pdfTechReqsApi(
+    store: SessionStore,
     tokens: TokenHolder,
     isProdBuild: Boolean,
 ): TechnicalRequirementsApi {
+  val sessionBaseUrl =
+      ApiGlue.normalizeBaseURL(store.baseUrl ?: throw AuthError.ClientNotConfigured())
   return TechnicalRequirementsApi(
       baseUrl = rulesBaseUrl(isProdBuild),
       httpClientEngine = ApiGlue.httpClientEngine(),
-      httpClientConfig = ApiGlue.bearerClientConfig(tokens, rulesBaseUrl(isProdBuild)),
+      httpClientConfig = ApiGlue.bearerClientConfig(tokens, sessionBaseUrl),
   )
 }

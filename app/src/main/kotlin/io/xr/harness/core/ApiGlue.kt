@@ -1,13 +1,21 @@
 package io.xr.harness.core
 
+import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
+import io.ktor.client.call.HttpClientCall
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.engine.cio.CIOEngineConfig
-import io.ktor.client.plugins.auth.Auth
+import io.ktor.client.plugins.HttpClientPlugin
+import io.ktor.client.plugins.HttpSend
+import io.ktor.client.plugins.Sender
 import io.ktor.client.plugins.auth.providers.BearerTokens
-import io.ktor.client.plugins.auth.providers.bearer
+import io.ktor.client.plugins.plugin
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.util.AttributeKey
 import io.xr.lab.shared.api.AuthApi
 import io.xr.lab.shared.models.ErrorResponse
 import io.xr.lab.shared.models.RefreshTokenRequest
@@ -111,45 +119,90 @@ object ApiGlue {
   /** refresh 单飞锁（全局单例）：并发多 401 跨 client 只触发一次 authRefresh，其余等锁后走 fast-path 吃现值。 */
   private val refreshMutex = Mutex()
 
-  /** 登录端点路径（refreshTokens 排除段：登录自身 401 是凭据错不是会话过期，不接火）。 */
+  /** 登录端点路径（刷新排除段：登录自身 401 是凭据错不是会话过期，不接火）。 */
   private const val NATIVE_LOGIN_PATH = "/api/auth/native-login"
 
+  /** refresh 端点路径（刷新排除段双保险：内层 AuthApi 无装配结构性排除之外的路径级防重入）。 */
+  private const val REFRESH_PATH = "/api/auth/refresh"
+
   /**
-   * 生成 Api 类组装配置：token 经 ktor Auth bearer 插件注入——生成层 `authentications` 为 null（jvm-ktor client
-   * 模式未注册鉴权方案），`setBearerToken` 是死路，实证 2026-10-19。 生成 Api 类（AuthApi 等）即 ApiClient 子类，构造传 baseUrl +
-   * 本配置即可，无需外层 ApiClient。 baseUrl 供 refreshTokens 回调（authRefresh 端点域随会话后端）。
+   * 生成 Api 类组装配置：token 手解注入（Send 钩子承载，2026-12-12 评审裁定 B 案——脱 ktor Auth bearer 插件）。 生成层
+   * `authentications` 为 null（jvm-ktor client 模式未注册鉴权方案），`setBearerToken` 是死路，实证 2026-10-19。 生成 Api
+   * 类（AuthApi 等）即 ApiClient 子类，构造传 baseUrl + 本配置即可，无需外层 ApiClient。 baseUrl=刷新域基址：authRefresh
+   * 端点属会话后端， **异构域（print/rules 等）一律传会话基址**，请求基址由调用方自定。
    *
-   * 过期自动续期链（401 语义批 T2，react http-client 正典移植）：ktor 插件在 401+`WWW-Authenticate` 挑战头时调
-   * refreshTokens——返回 BearerTokens 即自动重放原请求，返回 null 则 401 原样上浮；重放再 401 由插件 AuthCircuitBreaker
-   * 终止（不二次 refresh）。 native-login 自身 401 在此排除（登录失败不触发会话失效回路，D2 评审 焦点；refresh 端点重入由内层 client 无
-   * bearer 配置结构性排除）。 全链行为 BearerRefreshChainTest 钉。
+   * 过期自动续期链（401 语义批 T2，react http-client 正典移植）：钩子 ①发前注入现值 Authorization； ②裸 401（无
+   * `WWW-Authenticate` 要求——ktor Auth 插件因挑战头硬约束对现行后端永久休眠，javap 实证，故换载体）且非排除段、无重放标记 → 单飞刷新； ③成功 →
+   * 原请求换新 Authorization 重放恰一次，再 401 终止上浮走 mapHttpError（标记防风暴）； ④排除段 （native-login/refresh）401
+   * 原样上浮（登录失败=凭据错，D2 评审焦点）。 全链行为 BearerRefreshChainTest 钉。
    */
   fun bearerClientConfig(tokens: TokenHolder, baseUrl: String): (HttpClientConfig<*>) -> Unit =
       { config ->
-        config.install(Auth) {
-          bearer {
-            loadTokens {
-              tokens.accessToken?.let { BearerTokens(accessToken = it, refreshToken = "") }
-            }
-            // K2 2.2.10 × ktor 3.6.0（metadata mv 2.3.0）尾随 lambda 直传时 refreshTokens 形参类型推不出
-            // （SuspendFunction2/1 假性失配，本任务实证）；期望类型改由本地 val 显式注解提供绕开。
-            val refreshBlock:
-                suspend (
-                    io.ktor.client.plugins.auth.providers.RefreshTokensParams
-                ) -> BearerTokens? =
-                { params ->
-                  // 登录自身 401（凭据错）不接火：按请求路径排除，登录失败不触发会话失效回路。
-                  if (params.response.call.request.url.encodedPath == NATIVE_LOGIN_PATH) {
-                    null
-                  } else {
-                    // 内层 AuthApi 复用外层 client 引擎（同 CIO keepAlive 配置；测试面=同一 MockEngine 可观测）
-                    refreshWithSingleFlight(params.client.engine, tokens, baseUrl)
-                  }
-                }
-            refreshTokens(refreshBlock)
+        config.install(BearerSendHook(tokens, baseUrl))
+      }
+
+  /** 重放标记（attribute，不外发）：带标记的请求 401 终止——重放恰一次防风暴。 */
+  private val retriedOnce = AttributeKey<Boolean>("xr-bearer-retried-once")
+
+  /**
+   * 手解 bearer 装配插件（单 client 一件，随 config 生灭）：install 时在 client **默认已装**的 HttpSend 实例上注册 Send 钩子
+   * （Config 无 intercept 注册 API，注册面在插件实例上——javap HttpSend/Config 实证；不可重装，见 install 注记）。 裸 401
+   * 即刷=prod 不休眠的证明。
+   */
+  private class BearerSendHook(
+      private val tokens: TokenHolder,
+      private val baseUrl: String,
+  ) : HttpClientPlugin<Unit, Unit> {
+
+    override val key: AttributeKey<Unit> = AttributeKey("xr-bearer-send-hook")
+
+    override fun prepare(block: Unit.() -> Unit): Unit = Unit
+
+    override fun install(plugin: Unit, scope: HttpClient) {
+      // HttpSend 是 client 默认已装的发送机制本体，**不可重装**（双装=双 Send 拦截器，第二遍把 proceed 后的
+      // call 当 builder 再跑 → "Fail to prepare request body"，本任务实付）；只在其既有实例上注册钩子。
+      val send = scope.plugin(HttpSend.Plugin)
+      // K2 2.2.10 × ktor 3.6.0（metadata mv 2.3.0）suspend 函数类型尾随 lambda 直传形参推不出
+      // （refreshTokens 同坑 T2 实证）；期望类型一律本地 val 显式注解提供（构造在源码侧，不经依赖 metadata）。
+      val hook: suspend (Sender, HttpRequestBuilder) -> HttpClientCall = { sender, request ->
+        // ① 注入现值 token（非 null 即注入——原 bearer loadTokens 等价语义）
+        tokens.accessToken?.let { request.headers[HttpHeaders.Authorization] = "Bearer $it" }
+        // ② 首发实发（钩子内 execute=下一环节真发送，不重入本钩子）
+        val first = sender.execute(request)
+        if (passthrough(first, request)) {
+          // ④ 排除段/重放再 401：原样上浮（登录 401=凭据错走 mapHttpError；重放终止=标记防风暴）
+          first
+        } else {
+          // ③ 单飞刷新（Mutex + 快路径 + onUnauthorized 归 refreshWithSingleFlight）
+          val refreshed = refreshWithSingleFlight(first.client.engine, tokens, baseUrl)
+          if (refreshed == null) {
+            first
+          } else {
+            // 被弃 401 响应体排空（错误 JSON 小体；错误吞掉不碍续期已成功）
+            runCatching { first.response.bodyAsText() }
+                .onFailure { e -> if (e is CancellationException) throw e }
+            val retry = HttpRequestBuilder().takeFrom(request)
+            retry.headers[HttpHeaders.Authorization] = "Bearer ${refreshed.accessToken}"
+            retry.attributes.put(retriedOnce, true)
+            sender.execute(retry)
           }
         }
       }
+      send.intercept(hook)
+    }
+
+    /** 上浮判定（detekt ComplexCondition 拆段）：非 401、排除段路径、重放标记在场 → 原样上浮不接火。 */
+    private fun passthrough(first: HttpClientCall, request: HttpRequestBuilder): Boolean =
+        first.response.status != HttpStatusCode.Unauthorized ||
+            excludedRefreshPath(request) ||
+            request.attributes.contains(retriedOnce)
+
+    /** 排除段（native-login/refresh）：登录 401=凭据错；refresh 401=防重入。 */
+    private fun excludedRefreshPath(request: HttpRequestBuilder): Boolean {
+      val path = request.url.build().encodedPath
+      return path == NATIVE_LOGIN_PATH || path == REFRESH_PATH
+    }
+  }
 
   /**
    * refresh 单飞段：进锁前快照调用时 accessToken；锁内现值不同=已被并发刷新轮换 → 零网络直返现值，否则发 authRefresh。 全局 Mutex 覆盖跨 client
