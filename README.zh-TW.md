@@ -10,7 +10,7 @@ Lab 管理系統 Android 端（`lab-management-system-android`）——一句話
 
 ```bash
 export PATH="/d/qiand-life/3-resources/8-ego/software/gradle-9.8.1/bin:$PATH"
-export ANDROID_HOME="D:\qiand-life-resources\8-ego\softwarendroid-sdk"
+export ANDROID_HOME="/d/qiand-life/3-resources/8-ego/software/android-sdk"
 gradle test            # JVM 单测（无设备依赖）
 gradle assembleDebug   # 构建 APK
 ```

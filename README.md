@@ -10,7 +10,7 @@ This repo is the runnable companion project for the *book info TBD* case (TBD) a
 
 ```bash
 export PATH="/d/qiand-life/3-resources/8-ego/software/gradle-9.8.1/bin:$PATH"
-export ANDROID_HOME="D:\qiand-life-resources\8-ego\softwarendroid-sdk"
+export ANDROID_HOME="/d/qiand-life/3-resources/8-ego/software/android-sdk"
 gradle test            # JVM unit tests (no device dependency)
 gradle assembleDebug   # build the APK
 ```

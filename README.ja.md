@@ -10,7 +10,7 @@ Lab管理システムのAndroidクライアント（`lab-management-system-andro
 
 ```bash
 export PATH="/d/qiand-life/3-resources/8-ego/software/gradle-9.8.1/bin:$PATH"
-export ANDROID_HOME="D:\qiand-life-resources\8-ego\softwarendroid-sdk"
+export ANDROID_HOME="/d/qiand-life/3-resources/8-ego/software/android-sdk"
 gradle test            # JVM 単体テスト（デバイス非依存）
 gradle assembleDebug   # APK をビルド
 ```
