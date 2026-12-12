@@ -1,19 +1,27 @@
 {
   "schema": 1,
   "project": "lab-management-system-android",
-  "current_task": "队列批量动作批 T5 收官完成——trace+门禁全绿（gate exit 0 L0-L5，三过滤 ID 入 trace）；live 三队列走查全通过（Maestro queue-batch-live.yaml 全步绿，01-22 截图 _work/queue-batch-live/）；树面翻转 BLOCKED 挂账（GA 免批前提不满足：仓内无 REQ 文档记录人工验收通过，提案 .state/tree-change.json 已备，等用户截图复核点头后补验收记录再 --apply）",
+  "current_task": "接样单全字段表单+样品管理批 Task 7 收官完成——trace_cmd 全量挂锚（92 功能条目引用完整）+L0-L5 全绿+Maestro live 冒烟 17 步全过（_work/receipt-form-live/ 截图 01-17），live 实修两件（rules 基址缝+四码表 tenantId 容错垫）随批落码，CHANGELOG 入册",
   "done": [
-    "T1-T4 队列批量动作批落码（e1b0aba→3a2de27）：三队列行 meta 行+dateOnly、ReceiptsActSection 参数化+BatchAction（接样改名「提交」/分配双钮+退回理由）、审核/批准批量 bar+行 Checkbox、三队列三态过滤",
-    "T5 trace 重灌：M03.F02.I04/F05.I04/F06.I04 各 3 锚入 trace.json",
-    "T5 gate exit 0 L0-L5（92 条目引用完整，软告警面含三 ID「开发中但无需求文档引用」=翻转挂账预期）",
-    "T5 live PASS：三队列过滤三态+批量提交/通过/批准/退回（理由 dialog）全实走，22 截图在案",
-    "树面翻转提案 .state/tree-change.json 已备（mirror GA 免批通道 --report 实证报错在案，等验收记录）"
+    "T1 生成区 explicitNulls=false 后处理（spec 二次裁定在案，见 CHANGELOG T1 条）",
+    "T2-T6 表单屏/状态机/schema 解析器/样品管理分区+编辑器分批落地（各条 CHANGELOG 在册，四门全绿）",
+    "T7 前半：trace_cmd 重灌+gate 全绿（控制器完成，本会话不重跑 trace/L5）",
+    "T7 后半 live 实修一：SampleManagerApis 四生成 API 捆绑缝——samples 走会话基址，catalog/report-names/report-name-interfaces 三面走 rulesBaseUrl(isProdBuild)（nextjs 无同名 route，整站基址=catch-all HTML 200 静默空选项）",
+    "T7 后半 live 实修二：platformDictShimEngine——rules 四码表响应剥 tenantId（平台级码表无 tenant 列）撞 shared required 钉面，严格 kotlinx MissingFieldException 被容错吞空=四下拉全空；engine 层对 /api/catalog/ 响应逐行注入缺省键+重钉 Content-Length（体变长沿用旧头=SavedCall mismatch，真链路实锤），新增单测钉面；detekt ReturnCount 真修拆 repackCatalogResponse",
+    "T7 后半 Maestro live 冒烟全绿：17 步 17 截图（登录→列表→编辑态全字段→保存→样品新建 S1 自动编号/码表下拉→卡片→退出重进回填），服务端 judgmentBasis/testParameters/remark/sample 四面持久化核验；T6 观察项（分区挂载 GET 无重试）live 未复现静默缺失，随批关闭"
   ],
-  "next": "push 等用户看过模拟器截图点头（全仓不 push）；用户点头后两件事同批：①补 REQ 文档（docs/requirements/REQ-2026-0NN）记录人工验收通过 → tree_change --apply 翻转 F02.I04/F05.I04/F06.I04 ②push；遗留观察：分配三态过滤语义=按分配行存在性（非纯阶段），web 正典同参数，非缺陷",
-  "open_questions": [],
+  "next": "批收官待控制器终审+push 等用户点头。后续候选挂账：①契约偏差人批（见 open_questions）②表单屏布局面单测（现以 live 截图为证）",
+  "open_questions": [
+    "契约偏差待人批：shared 契约钉四码表 tenantId 必填 vs rules 仓平台级码表响应剥键（ADR-0029 禁消费仓单方面改 shared）——候选方案：改 shared 契约（码表模型 tenantId 可空/省键）或 rules 补空 tenantId 或维持 app 侧容错垫；垫随裁定走",
+    "参数候选墙塌缩只在首选时发生、重载不塌缩（live 指纹）——是否与 web 正典对齐待人裁"
+  ],
   "dont": [
     "不要改 .harness/stack.json 让门变松",
-    "不要给 skip 的测试挂功能 ID"
+    "不要给 skip 的测试挂功能 ID",
+    "ktor engine 包装不可 `by inner` 委托——默认接口方法 install 以被调实例绑定 Engine 阶段拦截，委托会把 inner 装进管线致包装层 execute 被旁路（T7 实修一首版实证）；须显式实现 HttpClientEngine 接口",
+    "ktor 响应体重写必须重钉 Content-Length——MockEngine 不发该头故单测拦不住，须真链路探针钉面（T7 实修二）",
+    "Maestro：disabled EditText 断言须 enabled:false 且工具仍判 not-visible（以截图佐证）；IME 已闭时 hideKeyboard 走 BACK 会误关 ModalBottomSheet（保存静默丢失，输入后弃用改 scrollUntilVisible）；Text 断言精确匹配整节点（副标题复合行须整行断言）",
+    "Maestro 每轮运行会变更服务端 fixture（勾选翻转/输入追加/样品累积）——重跑前必须 API 删单+重灌 fixture"
   ],
-  "last_gate_passed_at": "2026-12-12T02:05:00+08:00"
+  "last_gate_passed_at": "2026-12-13T04:00:00+08:00"
 }

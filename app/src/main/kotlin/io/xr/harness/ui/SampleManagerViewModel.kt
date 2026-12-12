@@ -1,5 +1,15 @@
 package io.xr.harness.ui
 
+import io.ktor.client.HttpClientConfig
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.engine.HttpClientEngineCapability
+import io.ktor.client.engine.HttpClientEngineConfig
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.toByteArray
 import io.xr.harness.app.requireOk
 import io.xr.harness.core.ApiGlue
 import io.xr.harness.core.AuthError
@@ -7,6 +17,7 @@ import io.xr.harness.core.SampleSchemaField
 import io.xr.harness.core.SessionStore
 import io.xr.harness.core.TokenHolder
 import io.xr.harness.core.parseSampleFormSchema
+import io.xr.harness.core.rulesBaseUrl
 import io.xr.lab.shared.api.InspectionCatalogApi
 import io.xr.lab.shared.api.ReportNameInterfacesApi
 import io.xr.lab.shared.api.ReportNamesApi
@@ -17,14 +28,19 @@ import io.xr.lab.shared.models.ReportNameInterfaceLink
 import io.xr.lab.shared.models.Sample
 import io.xr.lab.shared.models.SampleReceipt
 import io.xr.lab.shared.models.UpdateSampleRequest
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** 四码表字典快照：选项存 name（跨对象重名去重保序，web toNames 同款）。 loading=true=字典源加载中（T6 据此门控下拉区，禁静默空渲染）。 */
 data class SampleDictOptions(
@@ -58,8 +74,9 @@ data class SampleFormValues(
 )
 
 /**
- * 四生成 API 捆绑缝（samples/catalog/report-names/report-name-interfaces 同 base+engine+bearer
- * 配置；public——VM 构造签名暴露，测试注入同形）。
+ * 四生成 API 捆绑缝（samples 走会话基址；catalog/report-names/report-name-interfaces 三面走 rules 基址—— rules 域直连改造后
+ * nextjs 无同名 route，整站基址打过去=catch-all HTML 静默空选项（T7 live 首航实修， ReceiptScreens formReportNamesApi
+ * 同姿势）；public——VM 构造签名暴露，测试注入同形）。
  */
 class SampleManagerApis(
     val samples: SamplesApi,
@@ -68,17 +85,27 @@ class SampleManagerApis(
     val reportNameInterfaces: ReportNameInterfacesApi,
 )
 
-/** Api 构造（baseUrl 缺失显式抛，禁 env 兜底；ReceiptsApiSupport 同形）。engine/配置四 API 共享一份。 */
-internal fun sampleManagerApis(store: SessionStore, tokens: TokenHolder): SampleManagerApis {
+/**
+ * Api 构造（baseUrl 缺失显式抛，禁 env 兜底；ReceiptsApiSupport 同形）。engine/配置四 API 共享一份；engine/config 可注入（测试
+ * MockEngine 同形）。
+ */
+internal fun sampleManagerApis(
+    store: SessionStore,
+    tokens: TokenHolder,
+    isProdBuild: Boolean,
+    httpClientEngine: HttpClientEngine? = null,
+    httpClientConfig: ((HttpClientConfig<*>) -> Unit)? = null,
+): SampleManagerApis {
   val baseUrl = store.baseUrl ?: throw AuthError.ClientNotConfigured()
   val normalized = ApiGlue.normalizeBaseURL(baseUrl)
-  val engine = ApiGlue.httpClientEngine()
-  val config = ApiGlue.bearerClientConfig(tokens, normalized)
+  val rulesBase = rulesBaseUrl(isProdBuild)
+  val engine = httpClientEngine ?: ApiGlue.httpClientEngine()
+  val config = httpClientConfig ?: ApiGlue.bearerClientConfig(tokens, normalized)
   return SampleManagerApis(
       samples = SamplesApi(normalized, engine, config),
-      catalog = InspectionCatalogApi(normalized, engine, config),
-      reportNames = ReportNamesApi(normalized, engine, config),
-      reportNameInterfaces = ReportNameInterfacesApi(normalized, engine, config),
+      catalog = InspectionCatalogApi(rulesBase, platformDictShimEngine(engine), config),
+      reportNames = ReportNamesApi(rulesBase, engine, config),
+      reportNameInterfaces = ReportNameInterfacesApi(rulesBase, engine, config),
   )
 }
 
@@ -100,7 +127,8 @@ class SampleManagerViewModel(
     store: SessionStore,
     tokens: TokenHolder,
     val receipt: SampleReceipt,
-    internal val apis: SampleManagerApis = sampleManagerApis(store, tokens),
+    internal val isProdBuild: Boolean,
+    internal val apis: SampleManagerApis = sampleManagerApis(store, tokens, isProdBuild),
     internal val scope: CoroutineScope = CoroutineScope(Dispatchers.Default),
 ) {
   private companion object {
@@ -349,6 +377,89 @@ class SampleManagerViewModel(
           remark = form.remark,
       )
 }
+
+/** rules 四码表路由前缀（容错垫作用面）。 */
+private const val CATALOG_PATH_PREFIX = "/api/catalog/"
+
+/**
+ * rules 四码表响应容错垫 engine（T7 live 实修二，2026-12-13）：shared 契约钉四码表 tenantId 必填（generated
+ * Inspection{Model, Spec,Grade,Brand} 4 模型），但 rules 仓平台级码表无 tenant 列、响应剥 tenantId（rules catalog.ts
+ * 头注「四表无 tenant 列 平台级 码表」）——严格 kotlinx 解析 MissingFieldException 被 catalogItems 容错吞空=四下拉全空（单测
+ * fixture 恒带 tenantId 故未拦住， live 才现形）。垫在 engine 层对 /api/catalog/ 响应体逐行注入 `"tenantId":""` 缺省键并重钉
+ * Content-Length（体变长沿用旧头= ktor SavedCall mismatch 抛，真链路实锤），DTO 仍全走生成物不碰生成区；解码/回编 UTF-8（家族 API 面全
+ * JSON-UTF-8）。 契约偏差（shared required vs rules 平台级）挂人批候选，垫随裁定走。 非 catalog 路径/非字节流响应原样透传；体非 JSON 回原文
+ * （下游 catalogItems 容错吞空，不劣于现状）。
+ */
+internal fun platformDictShimEngine(inner: HttpClientEngine): HttpClientEngine =
+    object : HttpClientEngine {
+      override val dispatcher: CoroutineDispatcher
+        get() = inner.dispatcher
+
+      override val coroutineContext: CoroutineContext
+        get() = inner.coroutineContext
+
+      override val supportedCapabilities: Set<HttpClientEngineCapability<*>>
+        get() = inner.supportedCapabilities
+
+      override val config: HttpClientEngineConfig
+        get() = inner.config
+
+      override fun close() = inner.close()
+
+      // install 不覆写（默认接口方法以 this 绑定 Engine 阶段拦截——`by inner` 委托会把 inner
+      // 装进管线致垫被旁路，首版实证），管线内 execute 虚派发即本对象覆写。
+      @OptIn(io.ktor.utils.io.InternalAPI::class)
+      override suspend fun execute(block: HttpRequestData): HttpResponseData {
+        val data = inner.execute(block)
+        if (!block.url.encodedPath.startsWith(CATALOG_PATH_PREFIX)) return data
+        return repackCatalogResponse(data)
+      }
+    }
+
+/** /api/catalog/ 响应垫补：解码→注入 tenantId→重编；体不可读或非 JSON 回原响应（detekt ReturnCount 拆出）。 */
+@OptIn(io.ktor.utils.io.InternalAPI::class)
+private suspend fun repackCatalogResponse(data: HttpResponseData): HttpResponseData {
+  val patched =
+      (data.body as? ByteReadChannel)
+          ?.let { it.toByteArray().toString(Charsets.UTF_8) }
+          ?.let { injectTenantId(it) } ?: return data
+  // 体长变了必须重钉 Content-Length（真链路实锤：rules 回 45002B，垫完 46374B，
+  // 沿用旧头→ktor SavedCall「Content-Length mismatch」抛→catalogItems 吞空=四下拉空；
+  // MockEngine 不发 Content-Length 故单测拦不住）。
+  val bytes = patched.toByteArray(Charsets.UTF_8)
+  val headers = Headers.build {
+    data.headers.forEach { name, values ->
+      if (!name.equals(HttpHeaders.ContentLength, ignoreCase = true)) appendAll(name, values)
+    }
+    append(HttpHeaders.ContentLength, bytes.size.toString())
+  }
+  return HttpResponseData(
+      data.statusCode,
+      data.requestTime,
+      headers,
+      data.version,
+      ByteReadChannel(bytes),
+      data.callContext,
+  )
+}
+
+/** /api/catalog/ 响应体 items 逐行补 tenantId 缺省键；结构不合（非对象/items 非数组）返回 null（回原文）。 */
+private fun injectTenantId(text: String): String? = runCatching {
+  val root = Json.parseToJsonElement(text) as? JsonObject ?: return null
+  val items = root["items"] as? JsonArray ?: return null
+  val patchedItems =
+      JsonArray(
+          items.map { el ->
+            if (el is JsonObject && !el.containsKey("tenantId")) {
+              JsonObject(el + mapOf("tenantId" to JsonPrimitive("")))
+            } else {
+              el
+            }
+          },
+      )
+  JsonObject(root + mapOf("items" to patchedItems)).toString()
+}
+    .getOrNull()
 
 /** 单码表容错装载：非 2xx/网络异常→空列表；CancellationException 原样重抛（loadSource 同形 runCatching）。 */
 private suspend fun <T> catalogItems(block: suspend () -> List<T>): List<T> = runCatching {

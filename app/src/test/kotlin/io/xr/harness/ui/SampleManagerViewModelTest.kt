@@ -20,6 +20,7 @@ import io.xr.lab.shared.api.SamplesApi
 import io.xr.lab.shared.models.FlowStatus
 import io.xr.lab.shared.models.SampleReceipt
 import java.util.Collections
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -171,6 +172,7 @@ class SampleManagerViewModelTest {
           store = SessionStore(MemPrefs(), MemTokens()),
           tokens = TokenHolder(),
           receipt = RECEIPT,
+          isProdBuild = false,
           apis =
               SampleManagerApis(
                   samples = SamplesApi(FAKE_BASE, engine),
@@ -481,5 +483,93 @@ class SampleManagerViewModelTest {
     assertEquals(listOf("自然养护", "标准养护"), fields[0].options)
     assertEquals("自然养护", fields[0].defaultValue)
     assertTrue(vm.interfaceFields("RN-2").isEmpty(), "未挂界面报告名称→空扩展属性")
+  }
+
+  @Test
+  @Fn(["M03.F03.I01"])
+  fun `四码表界面三面走 rules 基址 samples 走会话基址（T7 live 实修钉面）`() {
+    // live 首航指纹（2026-12-13）：rules 域直连改造后 nextjs 无同名 route，
+    // catalog/report-names/report-name-interfaces 打会话基址=catch-all HTML→静默空选项。
+    // 钉面：samples 留会话基址；catalog/links/interfaces 三面=rulesBaseUrl(dev=10.0.2.2:5214)。
+    val seen = Collections.synchronizedList(mutableListOf<String>())
+    val engine = MockEngine { request ->
+      seen.add("${request.url.host}:${request.url.port}${request.url.encodedPath}")
+      respond(
+          content = """{"items":[]}""",
+          status = HttpStatusCode.OK,
+          headers = headersOf(HttpHeaders.ContentType, "application/json"),
+      )
+    }
+    val store = SessionStore(MemPrefs(), MemTokens())
+    store.saveConfig("http://session-host:5201")
+    val apis =
+        sampleManagerApis(store, TokenHolder(), isProdBuild = false, httpClientEngine = engine)
+    runBlocking {
+      apis.catalog.catalogListModels(page = 1, pageSize = 200)
+      apis.reportNames.reportNamesListObjectReportNameLinks(reportNameCode = "RN-1")
+      apis.reportNameInterfaces.reportNameInterfacesListReportNameInterfaces(
+          page = 1,
+          pageSize = 200,
+      )
+      apis.samples.samplesListSamples(page = 1, pageSize = 200, receiptId = "r-1")
+    }
+    assertTrue(
+        seen.any { it == "10.0.2.2:5214/api/catalog/models" },
+        "catalog/models 须走 rules 基址，实际=$seen",
+    )
+    assertTrue(
+        seen.any { it == "10.0.2.2:5214/api/report-names/links/object" },
+        "report-names object links 须走 rules 基址，实际=$seen",
+    )
+    assertTrue(
+        seen.any { it.startsWith("10.0.2.2:5214/api/report-name-interfaces") },
+        "report-name-interfaces 须走 rules 基址，实际=$seen",
+    )
+    assertTrue(
+        seen.any { it == "session-host:5201/api/samples" },
+        "samples 须走会话基址，实际=$seen",
+    )
+    assertTrue(
+        seen.none { it.startsWith("session-host") && it.contains("catalog") },
+        "catalog 不得走会话基址",
+    )
+  }
+
+  @Test
+  @Fn(["M03.F03.I01"])
+  fun `rules 码表响应缺 tenantId 容错垫注入后可解析（T7 live 实修钉面二）`() {
+    // live 首航指纹二（2026-12-13）：shared 契约钉四码表 tenantId 必填（generated 4 模型），
+    // rules 仓平台级码表无 tenant 列、响应剥 tenantId（rules catalog.ts 头注「四表无 tenant 列
+    // 平台级码表」）——严格 kotlinx 解析 MissingFieldException 被 catalogItems 容错吞空=
+    // 四下拉全空（单测 fixture 恒带 tenantId 故未拦住，live 才现形）。钉面：/api/catalog/
+    // 响应体经容错垫注入 tenantId 缺省键后 DTO 照常解析（DTO 仍全走生成物不碰生成区）。
+    val engine = MockEngine { request ->
+      val body =
+          if (request.url.encodedPath.startsWith("/api/catalog/")) {
+            listJson(
+                """{"code":"M-1","name":"硅酸盐水泥","sortOrder":1,"createdAt":"$NOW",""" +
+                    """"updatedAt":"$NOW","inspectionObjectCode":"OBJ-SP01-P1","id":"M-1"}"""
+            )
+          } else {
+            """{"items":[]}"""
+          }
+      respond(
+          content = body,
+          status = HttpStatusCode.OK,
+          headers = headersOf(HttpHeaders.ContentType, "application/json"),
+      )
+    }
+    val store = SessionStore(MemPrefs(), MemTokens())
+    store.saveConfig("http://session-host:5201")
+    val apis =
+        sampleManagerApis(store, TokenHolder(), isProdBuild = false, httpClientEngine = engine)
+    runBlocking {
+      val resp = apis.catalog.catalogListModels(page = 1, pageSize = 200)
+      assertEquals(
+          "硅酸盐水泥",
+          resp.body().items.single().name,
+          "缺 tenantId 的 rules 码表响应须解析出码表行",
+      )
+    }
   }
 }

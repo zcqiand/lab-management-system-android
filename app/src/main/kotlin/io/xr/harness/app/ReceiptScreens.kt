@@ -192,7 +192,7 @@ internal fun ReceiptFormScreen(
       sampleSection = {
         val r = sampleReceipt
         if (r != null) {
-          SampleSectionSlot(store = store, tokens = tokens, receipt = r)
+          SampleSectionSlot(store = store, tokens = tokens, receipt = r, isProdBuild = isProdBuild)
         }
       },
   )
@@ -251,10 +251,20 @@ private fun rememberSampleReceipt(
 
 /** 分区槽内容（T6）：按 receipt id remember VM（重进编辑换单不串 VM；SampleManagerSection 自行 reload）。 */
 @Composable
-private fun SampleSectionSlot(store: SessionStore, tokens: TokenHolder, receipt: SampleReceipt) {
+private fun SampleSectionSlot(
+    store: SessionStore,
+    tokens: TokenHolder,
+    receipt: SampleReceipt,
+    isProdBuild: Boolean,
+) {
   SampleManagerSection(
       remember(receipt.id) {
-        SampleManagerViewModel(store = store, tokens = tokens, receipt = receipt)
+        SampleManagerViewModel(
+            store = store,
+            tokens = tokens,
+            receipt = receipt,
+            isProdBuild = isProdBuild,
+        )
       },
   )
 }

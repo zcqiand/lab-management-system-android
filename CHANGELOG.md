@@ -6,6 +6,30 @@
 
 ## [Unreleased]
 
+- **接样单表单批 T7：trace/gate 全绿+live 冒烟收官+两实修（2026-12-13，SDD 批次）**——
+  trace_cmd 全量挂锚（92 功能条目引用完整）、L0-L5 全绿、Maestro live 冒烟 17 步全过
+  （`_work/receipt-form-live/`：flow.yaml+fixture-receipt.json+截图 01-17；登录→列表→编辑态
+  四联系人预填/六单位卡/勾判定依据 GB 175-2023+检测参数 IP-0001/备注→保存→样品管理新建
+  （编号自动 `WT-LIVE-T7-03-S1`、码表下拉真选项）→保存→卡片→退出重进回填确认，服务端
+  judgmentBasis/testParameters/remark/sample 四面持久化核验）。**live 实修一（rules 基址缝）**：
+  `SampleManagerApis` 四生成 API 捆绑缝 samples 走会话基址、catalog/report-names/
+  report-name-interfaces 三面走 rules 基址（`rulesBaseUrl(isProdBuild)`）——改造前 nextjs 无
+  同名 route，整站基址打过去=catch-all HTML(200) 静默空选项（rules-domain-catchall 假红指纹
+  在册）。**live 实修二（rules 四码表 tenantId 容错垫）**：shared 契约钉四码表 tenantId 必填，
+  rules 平台级码表无 tenant 列剥键返回——严格 kotlinx MissingFieldException 被 catalogItems
+  容错吞空=四下拉全空（单测 fixture 恒带 tenantId 故未拦住，live 才现形）；
+  `platformDictShimEngine` 在 engine 层对 /api/catalog/ 响应体逐行注入 `"tenantId":""` 并
+  **重钉 Content-Length**（体变长沿用旧头=ktor SavedCall mismatch 抛，真链路实锤；MockEngine
+  不发 Content-Length 故单测拦不住，真 CIO 探针钉面）+新增单测「缺 tenantId 响应垫补后可解析」；
+  ktor engine 包装坑在案：默认接口方法 install 以被调实例绑定 Engine 阶段拦截，`by inner`
+  委托会把 inner 装进管线致垫被旁路（首版实证），须显式实现接口。**契约偏差挂人批候选**：
+  shared required tenantId vs rules 平台级码表响应剥键（ADR-0029 禁消费仓单方面改 shared），
+  垫随裁定走。detekt ReturnCount 真修（垫补拆 repackCatalogResponse）。T6 观察项闭环：样品
+  分区挂载 GET 失败不重试——live 各轮分区均正常挂载，未复现静默缺失，挂账随批关闭。
+  Maestro 工具指纹在案：disabled EditText 断言 enabled:false 判 false（截图佐证）；
+  IME 已闭时 hideKeyboard 走 BACK 误关 ModalBottomSheet（保存静默丢失，弃用改滚动）；
+  Text 节点精确匹配子串不命中（样品卡副标题整行断言）；重载不塌缩参数候选墙（回填断言
+  方向性滚动）。
 - **接样单表单批 T6：样品管理分区+底部弹窗编辑器（2026-12-13，SDD 批次，跨任务触 T5 件）**——
   新增 `app/SampleManagerSection.kt`（分区：标题「样品管理 — {commissionCode}」+报告类别副行+
   「新建样品」钮+样品卡片（sampleCode 主行+名称/型号/规格/等级摘要副行，缺失「—」；空态
