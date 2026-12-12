@@ -6,6 +6,21 @@
 
 ## [Unreleased]
 
+- **接样单表单批 T5：样品 schema 解析器+SampleManagerViewModel（2026-12-12，SDD 批次）**——
+  新增 `core/SampleFormSchema.kt`（`SampleSchemaField` + `parseSampleFormSchema`：镜像 web
+  `parseFormSchema` 字段子集——root.fields 数组、field/label 非空串才收、8 FIELD_TYPES 白名单、
+  options=字符串数组保序滤非串、defaultValue 仅 typeof string 收；config 缺失/坏→空列表）与
+  `ui/SampleManagerViewModel.kt`（`SampleManagerViewModel(store, tokens, receipt)`：samples 列表
+  reload（200/receiptId 过滤，失败保旧值）、`nextSampleCode()`=`${commissionCode}-S(已有数+1)`、
+  `interfaceFields()`=界面字典+links 挂载 join 解析 config fields（启动装载容错失败→空面板）、
+  `dictOptions()`=四码表各 200 **按 object links 关联集过滤**（links 拉取失败→**退化全量**不过滤、
+  成功空集→空选项如实呈现——2026-12-12 用户裁定仅属样品四码表；name 去重保序）、
+  `save()/delete()`=body `{...form, ext, receiptId}` **原样发**（空值=显式空串 ""，样品正典可清空，
+  与接样单省键语义分叉；sampleCode 空白不打端点；成功后刷新样品列表再回调）。四生成 API 捆绑缝
+  `SampleManagerApis`（engine/配置共享一份，baseUrl 缺失显式抛）。T6 消费面：dictOptions.loading
+  门控下拉区、echo 值不在选项集时追加显示。测试 14 项（schema 5+VM 9，MockEngine 穿真 wire；
+  @Fn 锚 M03.F03.I01/I03/I04/I05）；detekt 定向豁免二条（MatchingDeclarationName/ReturnCount，
+  brief 钉文件名+web 逐 return 守卫链同构）。
 - **接样单表单批 T4 评审修复：依据角色链接空集→空候选（2026-12-12，SDD 批次，跨任务触 T2 件）**——
   `candidatesForRole` 退化全量 fallback 退役改纯过滤（`all.filter { it.code in linkedCodes }`），
   镜像 web 正典 `ReceiptFormModal` `filter { set.has }`；空集三路同形（未选报告名称 /

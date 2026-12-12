@@ -15,13 +15,15 @@ complexity:
 naming:
   FunctionNaming:
     ignoreAnnotated: ['Composable'] # Compose 官方惯例：UI 组件函数 PascalCase（AOSP/Compose 指南），定向豁免 2026-10-19 登录切片
+  MatchingDeclarationName:
+    excludes: ['**/core/SampleFormSchema.kt'] # SDD brief 钉文件名 SampleFormSchema.kt——文件=data class SampleSchemaField + parseSampleFormSchema 解析器族（web schema.ts 单文件同构），文件名随职责不随单类（2026-12-12 接样单表单批 T5 定向豁免）
 style:
   UnusedParameter:
     excludes: ['**/app/PrintWire.kt', '**/ui/ReceiptFormViewModel.kt'] # 报告链 T4 printApi(store, tokens, isProdBuild)=SDD brief 钉签名——print 基址独立解析（设计 D6.2），store 仅占家族 seam 调用面形状（2026-12-11 定向豁免）；接样单表单 submit(sources)=SDD brief 钉签名——三源由屏层 T2 装载传入，VM 不复拉（2026-12-12 接样单表单批 T3 定向豁免）
   MagicNumber:
     excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt', '**/core/ReportTemplateSeed.kt', '**/core/StableHash.kt'] # 默认 test 排除随行；报告链 T2/T3 Unicode 码位区间（displayWidth 宽字符判定）与 JS 数值字面量（哈希乘子/区间/.toFixed 位级钉数）=移植本体，提常量反伤 canonical 对齐（2026-12-11 定向豁免）
   ReturnCount:
-    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt', '**/core/ReportTemplateSeed.kt', '**/ui/ReportPdfPreviewViewModel.kt'] # 默认 test 排除随行；报告链 T2/T3 早退守卫链=TS 逐 return 语义位级同形；报告链 T5 applyComposedSampleName 早退=react 同名函数逐 return 同构（2026-12-11 定向豁免）
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt', '**/core/ReportTemplateSeed.kt', '**/ui/ReportPdfPreviewViewModel.kt', '**/core/SampleFormSchema.kt'] # 默认 test 排除随行；报告链 T2/T3 早退守卫链=TS 逐 return 语义位级同形；报告链 T5 applyComposedSampleName 早退=react 同名函数逐 return 同构（2026-12-11 定向豁免）；样品 schema 解析器逐字段早退滤除=web parseFormSchema/parseField 逐 return 守卫链同构，收拢嵌套反伤可读性（2026-12-12 接样单表单批 T5 定向豁免）
   DestructuringDeclarationWithTooManyEntries:
     excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**', '**/core/ReportTemplate.kt'] # 默认 test 排除随行；报告链 T3 四元解构=TS `const { receipt, samples, records, org } = input` 逐字（2026-12-11 定向豁免）
 exceptions:
