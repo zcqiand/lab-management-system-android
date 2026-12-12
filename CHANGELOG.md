@@ -6,6 +6,43 @@
 
 ## [Unreleased]
 
+- **401 语义批 android 侧收官（2026-12-12，SDD 批次 T4）——D1 401 分流 + D2 单飞
+  refresh 链（手解 Send 钩子载体，裸 401 即刷）+ D3 onUnauthorized 接线 +
+  D4 矩阵，trace/gate 全绿 + live 回归通过**（commits `d09c92c`→`38626f2`，T1-T3）：
+  - D1：`mapHttpError` 401 分流——登录端点 401 → `InvalidCredentials`，其余 401 →
+    `SessionExpired`；文案真值=服务器 `message` 非空优先，空则各类 fallback 常量；
+    非 401 分支零变化（T1 五测，ApiGlueMapHttpErrorTest，infra 纯映射面无锚）。
+  - D2：bearer 手解刷新链（react http-client 正典同形）——401 缝先试 refresh、单飞锁
+    并发只刷一次、成功重放一次（再 401 终止防风暴）、refresh 失败不重入、无
+    refreshToken 零网络直走 SessionExpired、掉队 401 按发送时 token 快照零二次刷新
+    （T2 七测，BearerRefreshChainTest，锚 M01.F05.I04/I06）。载体=ktor Send 钩子
+    （评审裁定 B 案）：ktor 3.6 bearer 插件对裸 401（无 `WWW-Authenticate` 挑战头）
+    永久休眠，现行后端全仓零挑战头——插件路线 prod 休眠缺口已由手解关闭；
+    rules 域三 client 刷新域随会话后端（store 参数接线）。
+  - D3：`ApiGlue.onUnauthorized` 回调缝 + MainActivity DisposableEffect 接线——
+    refresh 确定失败 → `AuthViewModel.sessionExpired()`（清持久 token + needsLogin
+    迁移，幂等，不触 logout seam）（T3 三测，AuthViewModelSessionExpiredTest，
+    锚 M01.F05.I06）。
+  - **D4 矩阵收官（本任务）**：spec D4 五行逐条指认在案——1→T2「业务 401 refresh
+    成功——原请求新 Authorization 重放一次终 200」、2→T2「业务 401 refresh 401
+    失败——onUnauthorized 触发且原请求 401 上浮零重放」、3→T2「并发双 401——refresh
+    单飞只命中一次且两请求都终 200」、4→T2 同测（refreshCalls=1 断言「refresh 自身
+    401 不重入」）、5→T1「401 登录端点 body 带 message——InvalidCredentials 且文案
+    取服务器真值」+T2「原生登录 401——零 refresh 零 onUnauthorized 插件不接火空
+    token 面」；另加钉：重放再 401 终止 / 无 refreshToken / 掉队 401 + T3 三测。
+  - **trace+门禁**：`testDebugUnitTest -Dharness.trace=true` 重灌——BearerRefreshChain
+    七测（6×I04+1×I06）+ AuthViewModelSessionExpired 三测（I06）锚映射入 trace.json
+    （只经 trace_cmd 产出）；`gate.py` exit 0 L0-L5 全绿（137 测全量，92 条目引用完整）。
+  - **live 回归 PASS**（Maestro，`_work/401-semantics-live/` 01-07 截图在案）：登录
+    （alice，Next.js API 5201）→工作台→接样列表→报告审核（勾 1 单批量通过，已选
+    0 单收口）→报告批准（勾 1 单批量批准，已选 0 单收口）→返回工作台。主流程
+    run1 用户名首字符重复（Gboard 竞态指纹，触发 401 → 登录屏实显「用户名或密码
+    无效」——D1 InvalidCredentials 服务器真值文案 live 侧意外实证）clearState 重跑
+    即过；返回键 tap 竞态断流一次，续段流程（re-login）跑完，全链 exit 0。
+  - **过期场景注记**：token TTL 3600 不可 live 等待——过期/续期/会话失效语义以
+    单测矩阵为证（T2 七测 MockEngine 时序钉 + T3 三测），live 只证 happy path
+    零回归。
+
 - **队列批量动作批收官补记（2026-12-12）：树面 GA 翻转完成，上文 T5「树翻转
   BLOCKED」挂账销账**——REQ-2026-106（队列批量动作）/ REQ-2026-107（报告 PDF
   预览）两份需求文档落 `docs/requirements/`，验收记录含「人工验收…通过」（2026-12-12
