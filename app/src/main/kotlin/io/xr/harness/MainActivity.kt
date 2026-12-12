@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,6 +42,7 @@ import io.xr.harness.app.loginSeam
 import io.xr.harness.app.logoutSeam
 import io.xr.harness.app.switchTenantSeam
 import io.xr.harness.app.whoamiSeam
+import io.xr.harness.core.ApiGlue
 import io.xr.harness.core.BackendSelector
 import io.xr.harness.core.KnownBackends
 import io.xr.harness.core.SessionState
@@ -135,6 +137,13 @@ fun AppRoot() {
 
   // 启动自愈：持久化会话 whoami 校验，失败即清密回登录
   LaunchedEffect(Unit) { vm.restore() }
+
+  // 会话失效接线（401 语义批 T3）：refresh 链 definite-failure 经 ApiGlue.onUnauthorized 缝清密回登录。
+  // @Volatile 缝 UI 线程写、ktor 请求协程读；离开组合置 null 防泄漏/陈旧 VM 回调。
+  DisposableEffect(vm) {
+    ApiGlue.onUnauthorized = { scope.launch { vm.sessionExpired() } }
+    onDispose { ApiGlue.onUnauthorized = null }
+  }
 
   when (val s = session) {
     is SessionState.NeedsSetup ->

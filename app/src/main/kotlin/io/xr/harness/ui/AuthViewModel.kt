@@ -155,6 +155,19 @@ class AuthViewModel(
     _phase.value = AuthPhase.Idle
   }
 
+  /**
+   * 会话失效清密回登录（401 语义批 T3，swift 同构）：refresh 链 definite-failure 经 ApiGlue.onUnauthorized 缝触发—— 本地清密
+   * （logout 的等价形状但不打服务端吊销：会话已死，吊销必失败），持久 tokenStore 经 store.clearSession 清双 token， session 态迁
+   * needsLogin。 幂等：已未登录再 fire 无害（clearSession 与 StateFlow 赋值均幂等）。
+   */
+  fun sessionExpired() {
+    store.clearSession()
+    _user.value = null
+    _tenants.value = emptyList()
+    _session.value = store.state
+    _phase.value = AuthPhase.Idle
+  }
+
   /** 回到配置页（swift 语义：重配即全清）。 */
   fun reconfigure() {
     store.clearConfig()
