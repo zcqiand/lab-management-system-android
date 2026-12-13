@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- **新建入口按钮文案+样式裁令落地（2026-12-13 扫尾批 WP-A）**——列表头「新建接样单」→「新建」，样式与表单保存条提交钮同款 filled `Button`（`if (entry.filled) Button else TextButton`）；规格缝收口 `receiptCreateEntrySpec()`（`MainActivity.kt` 与路由缝同源收口，ReceiptListScreens 函数计数不越 detekt TooManyFunctions 阈）。红先：`ReceiptFormTargetTest` 新断言（label=「新建」/filled=true，挂 M03.F01.I03），trace_cmd 重灌 trace.json。gate L0-L5 全绿。
+
 - **参数候选墙塌缩与 web 正典对齐（2026-12-13 用户裁令，仓 session open_question 闭环）**——
   选中标准并集收进 `ReceiptFormViewModel`：UiState 新 `selectedParamCodes` + 构造新装载缝
   `standardParamLinks: suspend (String) -> Set<String>`（屏层注入 rules 域参数字典

@@ -281,6 +281,17 @@ internal fun receiptFormTargetForCreate(): ReceiptFormTarget = ReceiptFormTarget
 /** 编辑入口路由目标（同源收口，与新建缝同测）。 */
 internal fun receiptFormTargetForEdit(id: String): ReceiptFormTarget = ReceiptFormTarget(id)
 
+/**
+ * 列表头新建入口按钮规格（2026-12-13 扫尾批用户裁令：文案「新建接样单」→「新建」，样式与表单保存条提交钮同款 filled Button）。纯缝同
+ * ReceiptFormTarget——Compose 面不入 JVM 单测，ReceiptFormTargetTest 钉（与路由缝同源收口在此， ReceiptListScreens
+ * 函数计数不越 TooManyFunctions 阈）。
+ */
+internal data class ReceiptCreateEntrySpec(val label: String, val filled: Boolean)
+
+/** 新建入口规格唯一出口（文案/样式真源；列表头 filled Button 与表单保存条提交钮同源对齐）。 */
+internal fun receiptCreateEntrySpec(): ReceiptCreateEntrySpec =
+    ReceiptCreateEntrySpec(label = "新建", filled = true)
+
 /** 接样单三态路由（swift ReceiptListView 同构）：列表 → 详情 → 表单（新建/编辑）。 */
 @Composable
 fun ReceiptsScreen(
