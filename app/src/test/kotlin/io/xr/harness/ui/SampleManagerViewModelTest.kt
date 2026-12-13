@@ -614,4 +614,39 @@ class SampleManagerViewModelTest {
     assertTrue(flow.value.loading, "scope 取消后四码表装载协程不执行（loading 不解除）")
     assertTrue(vm.samples.value.isEmpty(), "取消后 reload 不落列表")
   }
+
+  @Test
+  fun `ext 面板时序——同 code dictOptions 不重拉且换 code 立即回 loading 门`() {
+    // 2026-12-13 扫尾批 Minor-5 时序钉面：编辑器弹窗 remember(categoryCode) 首帧语义——
+    // 同 code 二次取返回现有流不重拉（loading 不翻真、不闪加载）；换 code 立即回 loading 门
+    // （屏层据其后门控下拉区，禁静默空渲染），装载完落选项。
+    val api = RoutedApi()
+    api.on(
+        HttpMethod.Get,
+        "/api/catalog/models",
+        bodies = arrayOf(listJson(catalogItemJson("M-1", "C30", "OBJ-A"))),
+    )
+    api.on(HttpMethod.Get, "/api/catalog/specs", bodies = arrayOf(listJson()))
+    api.on(HttpMethod.Get, "/api/catalog/grades", bodies = arrayOf(listJson()))
+    api.on(HttpMethod.Get, "/api/catalog/brands", bodies = arrayOf(listJson()))
+    api.on(
+        HttpMethod.Get,
+        "/api/report-names/links/object",
+        bodies = arrayOf(listJson("""{"inspectionObjectCode":"OBJ-A","reportNameCode":"RN-1"}""")),
+    )
+
+    val vm = newVm(api.engine())
+    val flow1 = vm.dictOptions("RN-1")
+    awaitUntil { !flow1.value.loading }
+    assertEquals(listOf("C30"), flow1.value.models)
+
+    val flow2 = vm.dictOptions("RN-1")
+    assertFalse(flow2.value.loading, "同 code 二次取不重拉——不回 loading")
+    assertEquals(listOf("C30"), flow2.value.models, "同 code 选项即现值")
+
+    val flow3 = vm.dictOptions("RN-2")
+    assertTrue(flow3.value.loading, "换 code 立即回 loading 门（禁静默空渲染）")
+    awaitUntil { !flow3.value.loading }
+    assertEquals(listOf("C30"), flow3.value.models, "换 code 装载完成落选项")
+  }
 }

@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+- **测试增强（2026-12-13 扫尾批 WP-C）**——① 接样单 PUT wire 键集钉面（Minor-8）：`ReceiptFormViewModelTest` 新测「edit submit 走 PUT」挂 M03.F01.I04——loadForEdit→手改→submit 必落 `PUT /api/receipts/{id}`，UpdateSampleReceiptRequest 在场键/省键集全钉（fixture 无四联系人→trim 空落 null 省键属 impl 正确形状，expectedAbsent 收纳）；只补测试零实现变更；② ext 面板时序钉（Minor-5）：`SampleManagerViewModelTest` 新测「同 code dictOptions 不重拉且换 code 立即回 loading 门」——compose 层 `remember(categoryCode)` 首帧语义不入 JVM 面，钉 VM 侧确定性时序（同 code 不翻 loading、换 code 立即回 loading 门）；③ 校验错误按键清除（T3③）侦查结论：web 正典 nextjs `ReceiptFormModal.tsx` 也无按键清错误（errors 仅 submit 落、开弹窗清）——**双侧均无，维持现状不实现**。
+
 - **终审 deferred 清单修复（2026-12-13 扫尾批 WP-B）**——① 表单/样品 VM `onCancel()` teardown 缝（取消自有 scope 在途协程；屏层 `DisposableEffect` onDispose 一次性接线，ReceiptScreens 两处；T3/T6；红先 `onCancel 取消在途…` 两断言挂 M03.F01.I03/M03.F03.I01）；② `SampleManagerApis` 自建 engine 随 onCancel close（Minor-9；注入 engine 归调用方不收）；③ 三源字典装载串行→并行（T2①，`coroutineScope` + 显式 `Dispatchers.Default` async×3——runBlocking 单线程事件循环下继承上下文会退化回串行；红先在途重叠 CountDownLatch 钉）；④ 编辑并集多标准 links 串行→并行（T4③，web `Promise.all` 同构，红先同款钉）；⑤ 测试夹具 `"inspectionObjectCode":"null"` 字符串伪影清除（T5③）；⑥ 成功路径测试补 `assertTrue(done)` 钉（T6①）；⑦ detekt `LongParameterList` 文件级排除收窄为函数级定向 `@Suppress`（原排除附带覆盖同文件 ReceiptDetailScreen）。gate L0-L5 全绿。
 
 - **新建入口按钮文案+样式裁令落地（2026-12-13 扫尾批 WP-A）**——列表头「新建接样单」→「新建」，样式与表单保存条提交钮同款 filled `Button`（`if (entry.filled) Button else TextButton`）；规格缝收口 `receiptCreateEntrySpec()`（`MainActivity.kt` 与路由缝同源收口，ReceiptListScreens 函数计数不越 detekt TooManyFunctions 阈）。红先：`ReceiptFormTargetTest` 新断言（label=「新建」/filled=true，挂 M03.F01.I03），trace_cmd 重灌 trace.json。gate L0-L5 全绿。

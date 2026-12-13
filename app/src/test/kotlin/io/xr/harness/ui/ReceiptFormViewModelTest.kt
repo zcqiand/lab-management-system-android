@@ -575,4 +575,89 @@ class ReceiptFormViewModelTest {
     assertNull(done, "scope 取消后 submit 协程不入执行，onDone 不回调")
     assertTrue(captured.isEmpty(), "取消后不发网络")
   }
+
+  /** 捕获+路由双用引擎：GET 单回 editJsonWithBasis、其余回 RECEIPT_200（PUT wire 面测试专用）。 */
+  private fun capturingEditEngine(): Pair<HttpClientEngine, MutableList<CapturedRequest>> {
+    val captured = Collections.synchronizedList(mutableListOf<CapturedRequest>())
+    val engine: HttpClientEngine = MockEngine { request ->
+      captured.add(
+          CapturedRequest(
+              path = request.url.encodedPath,
+              method = request.method,
+              body = (request.body as? TextContent)?.text ?: "",
+          )
+      )
+      val content = if (request.method == HttpMethod.Get) editJsonWithBasis() else RECEIPT_200
+      respond(content, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+    }
+    return engine to captured
+  }
+
+  @Test
+  @Fn(["M03.F01.I04"])
+  fun `edit submit 走 PUT——键集按省键钉死（Minor-8 PUT wire 面）`() {
+    // 2026-12-13 扫尾批 Minor-8：create wire 已有键集钉面（receivedBy fallback 测），PUT wire 面
+    // 同款形状补钉——edit 全量回填后 submit 必落 PUT /api/receipts/{id}，UpdateSampleReceiptRequest
+    // 键集（在场集=回填非空面、缺席集=空可选省键面）一起钉。
+    val (engine, captured) = capturingEditEngine()
+    val vm = newVm(engine = engine)
+    vm.loadForEdit("r-1")
+    awaitUntil { vm.state.value.receiptId != null }
+    vm.onFieldChange("commissionCode", "WT-2026-011")
+    var done: ReceiptFormUiState? = null
+    vm.submit(EMPTY_SOURCES) { done = it }
+    awaitUntil { done != null }
+
+    val req = captured.single { it.method == HttpMethod.Put }
+    assertEquals("/api/receipts/r-1", req.path, "edit 走 PUT /api/receipts/{id}")
+    val body = Json.parseToJsonElement(req.body).jsonObject
+    val expectedPresent =
+        setOf(
+            "contractId",
+            "commissionCode",
+            "commissionDate",
+            "categoryCode",
+            "projectName",
+            "clientUnit",
+            "supervisorUnit",
+            "constructionUnit",
+            "witnessUnit",
+            "receivedBy",
+            "sampleSource",
+            "testCategory",
+            "retestMode",
+            "judgmentBasis",
+            "testingBasis",
+            "testParameters",
+        )
+    val expectedAbsent =
+        setOf(
+            "commissionRegisterCode",
+            "commissionRegisterDate",
+            "buildingUnit",
+            "samplingLocation",
+            "remark",
+            "witness",
+            "witnessPhone",
+            "inspector",
+            "inspectorPhone",
+            "testEnvironment",
+            "mainEquipment",
+            "testOperator",
+            "testStartDate",
+            "testEndDate",
+            "originalRecordNo",
+        )
+    assertTrue(body.keys.containsAll(expectedPresent), "在场键缺失：${expectedPresent - body.keys}")
+    assertTrue(
+        body.keys.none { it in expectedAbsent },
+        "空可选键必须省键（explicitNulls=false 兜底面；fixture 无四联系人→trim 空落 null 省键）：${body.keys intersect expectedAbsent}",
+    )
+    assertEquals("WT-2026-011", body["commissionCode"]?.jsonPrimitive?.content, "手改值上 wire")
+    assertEquals(
+        ReceiptFormMode.EDIT,
+        done?.mode,
+        "update 成功保持 EDIT 态（不重复同屏流转）",
+    )
+  }
 }
