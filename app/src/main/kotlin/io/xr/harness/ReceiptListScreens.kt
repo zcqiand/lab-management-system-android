@@ -233,13 +233,14 @@ private fun ColumnScope.ReceiptsItemsList(
   }
 }
 
-/** 列表头行：返回 / 标题 / 新建（bf0d603 退役入口 2026-12-13 用户令回归；web 正典新建语义，M03.F01.I03 入口面）。 */
+/** 列表头行：返回 / 标题 / 弹簧 / 新建（右对齐；bf0d603 退役入口 2026-12-13 用户令回归；web 正典新建语义，M03.F01.I03 入口面）。 */
 @Composable
 private fun ReceiptsListHeader(onBack: () -> Unit, onCreate: () -> Unit, isLoading: Boolean) {
   val entry = receiptCreateEntrySpec()
   Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Button(onClick = onBack, enabled = !isLoading) { Text(text = "返回") }
     Text(text = "接样单", style = MaterialTheme.typography.headlineMedium)
+    Spacer(modifier = Modifier.weight(1f))
     if (entry.filled) {
       Button(onClick = onCreate, enabled = !isLoading) { Text(text = entry.label) }
     } else {
