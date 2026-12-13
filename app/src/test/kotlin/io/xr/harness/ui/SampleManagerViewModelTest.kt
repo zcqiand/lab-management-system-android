@@ -3,6 +3,7 @@ package io.xr.harness.ui
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -537,12 +538,12 @@ class SampleManagerViewModelTest {
 
   @Test
   @Fn(["M03.F03.I01"])
-  fun `rules 码表响应缺 tenantId 容错垫注入后可解析（T7 live 实修钉面二）`() {
-    // live 首航指纹二（2026-12-13）：shared 契约钉四码表 tenantId 必填（generated 4 模型），
-    // rules 仓平台级码表无 tenant 列、响应剥 tenantId（rules catalog.ts 头注「四表无 tenant 列
-    // 平台级码表」）——严格 kotlinx 解析 MissingFieldException 被 catalogItems 容错吞空=
-    // 四下拉全空（单测 fixture 恒带 tenantId 故未拦住，live 才现形）。钉面：/api/catalog/
-    // 响应体经容错垫注入 tenantId 缺省键后 DTO 照常解析（DTO 仍全走生成物不碰生成区）。
+  fun `rules 码表响应缺 tenantId 无垫照样解析且透传不注入（tenantId 摘键后垫死因消失）`() {
+    // 前史（T7 live 实修二，2026-12-13）：shared 契约曾钉四码表 tenantId 必填，rules 平台级
+    // 码表响应剥键→strict 解析炸→容错垫在 engine 层逐项补 `"tenantId":""`。2026-12-13 人裁
+    // 摘键（shared 4d42191）：生成模型已无 tenantId 字段，垫无对象随裁定撤。钉面：
+    // ①缺 tenantId 的 rules 码表响应 DTO 照样解析出码表行（无该字段即无 MissingFieldException）；
+    // ②响应体原样透传——不得再注入 tenantId 缺省键（垫在时会注入=红，撤垫后转绿）。
     val engine = MockEngine { request ->
       val body =
           if (request.url.encodedPath.startsWith("/api/catalog/")) {
@@ -569,6 +570,11 @@ class SampleManagerViewModelTest {
           "硅酸盐水泥",
           resp.body().items.single().name,
           "缺 tenantId 的 rules 码表响应须解析出码表行",
+      )
+      val raw = apis.catalog.catalogListModels(page = 1, pageSize = 200).response.bodyAsText()
+      assertTrue(
+          !raw.contains("tenantId"),
+          "响应体须原样透传（垫已撤，不得再注入 tenantId 缺省键），实际=$raw",
       )
     }
   }

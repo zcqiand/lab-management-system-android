@@ -6,6 +6,13 @@
 
 ## [Unreleased]
 
+- **撤 platformDictShimEngine 容错垫（shared 4d42191 四码表 tenantId 摘键后垫死因消失，2026-12-13）**——
+  `SampleManagerViewModel.kt` 删 platformDictShimEngine/repackCatalogResponse/injectTenantId
+  （engine wrapper、Content-Length 重钉、逐项补 `"tenantId":""` 全套）+五个孤儿导入，
+  `sampleManagerApis` catalog 接线回裸 engine（ktor 指纹：wrapper 禁 `by inner` 委托——撤垫后
+  wrapper 无存在理由整个删，不留死件）。红先：`SampleManagerViewModelTest` 旧垫钉面测试
+  翻转为「缺 tenantId 无垫照样解析且透传不注入」（垫在时透传断言红——实拍注入了
+  `"tenantId":""`；撤垫转绿）。gate L0-L5 全绿。
 - **契约镜像同步：四码表模型 tenantId 摘键 regen（shared 8546aa6..4d42191，2026-12-13 人裁摘键令）**——
   生成区 InspectionBrand/Model/Spec/Grade 四模型 tenantId 字段及 @doc 行消失；
   容错垫撤除另批（段二）。
