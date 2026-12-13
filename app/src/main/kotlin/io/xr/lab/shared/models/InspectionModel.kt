@@ -32,7 +32,6 @@ import kotlinx.serialization.Contextual
  * 型号码表（M04 四码表之一）
  *
  * @param code 型号 code（主键）
- * @param tenantId 租户 ID
  * @param name 型号名称
  * @param sortOrder 排序号
  * @param createdAt 创建时间
@@ -47,10 +46,6 @@ data class InspectionModel (
     /* 型号 code（主键） */
     @SerialName(value = "code")
     val code: kotlin.String,
-
-    /* 租户 ID */
-    @SerialName(value = "tenantId")
-    val tenantId: kotlin.String,
 
     /* 型号名称 */
     @SerialName(value = "name")

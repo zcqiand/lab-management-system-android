@@ -6,6 +6,9 @@
 
 ## [Unreleased]
 
+- **契约镜像同步：四码表模型 tenantId 摘键 regen（shared 8546aa6..4d42191，2026-12-13 人裁摘键令）**——
+  生成区 InspectionBrand/Model/Spec/Grade 四模型 tenantId 字段及 @doc 行消失；
+  容错垫撤除另批（段二）。
 - **恢复接样单列表「新建接样单」入口（2026-12-13 用户令，bf0d603 退役按钮回归；spec 条款不翻转——表单新建态本就是 spec 2026-12-12 范围）**——
   `ReceiptListScreens.kt` 列表头行恢复 TextButton「新建接样单」（bf0d603 原 TextButton「新建」同位，
   标签取 web 正典新建语义全称）；`MainActivity.kt` ReceiptsScreen 路由接线：入口 target 收口成可测纯缝

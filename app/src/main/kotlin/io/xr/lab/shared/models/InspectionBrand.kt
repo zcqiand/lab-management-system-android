@@ -32,7 +32,6 @@ import kotlinx.serialization.Contextual
  * 品牌码表（M04 四码表之一）
  *
  * @param code 品牌 code（主键）
- * @param tenantId 租户 ID
  * @param name 品牌名称
  * @param sortOrder 排序号
  * @param createdAt 创建时间
@@ -47,10 +46,6 @@ data class InspectionBrand (
     /* 品牌 code（主键） */
     @SerialName(value = "code")
     val code: kotlin.String,
-
-    /* 租户 ID */
-    @SerialName(value = "tenantId")
-    val tenantId: kotlin.String,
 
     /* 品牌名称 */
     @SerialName(value = "name")
