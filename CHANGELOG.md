@@ -6,6 +6,19 @@
 
 ## [Unreleased]
 
+- **恢复接样单列表「新建接样单」入口（2026-12-13 用户令，bf0d603 退役按钮回归；spec 条款不翻转——表单新建态本就是 spec 2026-12-12 范围）**——
+  `ReceiptListScreens.kt` 列表头行恢复 TextButton「新建接样单」（bf0d603 原 TextButton「新建」同位，
+  标签取 web 正典新建语义全称）；`MainActivity.kt` ReceiptsScreen 路由接线：入口 target 收口成可测纯缝
+  `receiptFormTargetForCreate()`（id=null→CREATE 态不触发 loadForEdit）+`receiptFormTargetForEdit(id)`
+  同源（编辑入口同批换缝，行为零变化）。新建入口红先：`ReceiptFormTargetTest` 2 断言挂
+  M03.F01.I03/I02（Unresolved reference 编译红→实现转绿，DictSelectItemsTest 先例同款）；
+  trace_cmd 重灌 trace.json（新锚入账）。gate L0-L5 全绿。live 单步闭 T7 挂账「新建路径 live 覆盖
+  缺口」：Maestro `flow-create-entry.yaml`（登录→列表→入口→表单新建态→最少必填合同 HT-2026-001/
+  报告名称水泥/委托书编号→保存→create 成功同屏切编辑态→取消回列表自动刷新→新单 WT-LIVE-CE-01
+  落列，截图 `screenshots-create-entry/` 4 张）；新建单 API 删（用后即清，DELETE 204 复核 total=0）。
+  live 指纹在案：表单底部保存条被 IME 覆盖时 Maestro scrollUntilVisible 可见性判定过但点按落 IME
+  静默丢失——inputText 后 hideKeyboard 再点即愈（与 T7「IME 已闭时 hideKeyboard 误关 sheet」互为
+  反面：IME 开着才安全）。
 - **四码表控件回归纯下拉（2026-12-13 用户终裁「web 正典 DictSelect 纯下拉为准」，可输自由值退役）**——
   `SampleEditorSheet.kt` DictComboField（可编辑文本+下拉建议）改 DictSelectField：readOnly 展示
   （MenuAnchorType.PrimaryNotEditable）+点选弹菜单，不可自由键入；首项「——」清值哨兵（选中写空串，

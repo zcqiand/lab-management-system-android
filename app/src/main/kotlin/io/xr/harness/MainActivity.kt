@@ -275,6 +275,12 @@ fun LoginScreen(
 /** 表单导航目标：id=null 新建，非 null 编辑（预填/状态全字段面归 Task 4 屏重写承接）。 */
 internal class ReceiptFormTarget(val id: String?)
 
+/** 新建入口路由目标（M03.F01.I03 入口面；bf0d603 退役按钮 2026-12-13 用户令回归，ReceiptFormTargetTest 钉）。 */
+internal fun receiptFormTargetForCreate(): ReceiptFormTarget = ReceiptFormTarget(id = null)
+
+/** 编辑入口路由目标（同源收口，与新建缝同测）。 */
+internal fun receiptFormTargetForEdit(id: String): ReceiptFormTarget = ReceiptFormTarget(id)
+
 /** 接样单三态路由（swift ReceiptListView 同构）：列表 → 详情 → 表单（新建/编辑）。 */
 @Composable
 fun ReceiptsScreen(
@@ -303,7 +309,7 @@ fun ReceiptsScreen(
       ReceiptDetailScreen(
           id = id,
           onBack = { detailId = null },
-          onEdit = { _ -> form = ReceiptFormTarget(id) },
+          onEdit = { _ -> form = receiptFormTargetForEdit(id) },
           store = store,
           tokens = tokens,
       )
@@ -311,6 +317,7 @@ fun ReceiptsScreen(
       ReceiptsListScreen(
           onBack = onBack,
           onOpen = { detailId = it },
+          onCreate = { form = receiptFormTargetForCreate() },
           store = store,
           tokens = tokens,
       )
