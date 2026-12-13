@@ -6,6 +6,19 @@
 
 ## [Unreleased]
 
+- **参数候选墙塌缩与 web 正典对齐（2026-12-13 用户裁令，仓 session open_question 闭环）**——
+  选中标准并集收进 `ReceiptFormViewModel`：UiState 新 `selectedParamCodes` + 构造新装载缝
+  `standardParamLinks: suspend (String) -> Set<String>`（屏层注入 rules 域参数字典
+  `loadStandardParameterCodes`，必填参数无默认=不接缝编译红）；回填（loadForEdit 成功）与
+  手选（onToggleBasis）同一触发链，落位前 basis 快照比对防旧响应覆盖新状态；换报告名称
+  同步清并集（墙立即回报告关联层）；单标准装载失败按空组计不吞其余（web `.catch(() => [])`
+  同构）。屏层 `rememberBasisLinkState` 的并集 LaunchedEffect 退役（BasisLinkState 减一员，
+  ReceiptFormBody 甩 dictionaryClient 缝）——「塌缩只在首选时发生、重载不塌缩」（T7 live
+  指纹）的根因面（并集 effect 排 receipt GET 之后且混入口请求突发、失败/取消静默吞成空集
+  无重试）随之消除。web 正典语义一句话：墙塌缩面=选中标准并集（并集>报告关联>全部），
+  并集装载跟随依据列表每次变化——含打开弹窗 initialValues 回填（重载/重进即塌缩）。
+  红先：`ReceiptFormViewModelTest` 3 新测挂 M03.F01.I02/I03（Unresolved reference 编译红→
+  实现转绿），trace_cmd 重灌 trace.json（新锚入账）。gate L0-L5 全绿。
 - **撤 platformDictShimEngine 容错垫（shared 4d42191 四码表 tenantId 摘键后垫死因消失，2026-12-13）**——
   `SampleManagerViewModel.kt` 删 platformDictShimEngine/repackCatalogResponse/injectTenantId
   （engine wrapper、Content-Length 重钉、逐项补 `"tenantId":""` 全套）+五个孤儿导入，

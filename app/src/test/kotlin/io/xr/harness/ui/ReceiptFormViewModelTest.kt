@@ -114,6 +114,7 @@ class ReceiptFormViewModelTest {
       currentUser: UserIdentity = UserIdentity(username = "alice", displayName = ""),
       engine: HttpClientEngine? = null,
       clock: LocalDate = LocalDate.of(2026, 12, 13),
+      standardParamLinks: suspend (String) -> Set<String> = { emptySet() },
   ): ReceiptFormViewModel {
     val api =
         ReceiptsApi(
@@ -135,6 +136,7 @@ class ReceiptFormViewModelTest {
         currentUser = currentUser,
         clock = clock,
         api = api,
+        standardParamLinks = standardParamLinks,
     )
   }
 
@@ -441,5 +443,86 @@ class ReceiptFormViewModelTest {
     vm2.loadForEdit("r-1")
     awaitUntil { vm2.state.value.receiptId != null }
     assertEquals(FAKE_TODAY, vm2.state.value.commissionDate, "空串委托日期落今天（假时钟）")
+  }
+
+  /** 编辑回填 fixture：判定依据两条 + 检测依据一条 + 已勾两参数（2026-12-13 塌缩对齐批钉面）。 */
+  private fun editJsonWithBasis(): String =
+      """{"id":"r-1","tenantId":"t-1","contractId":"c-1","commissionCode":"WT-2026-010",""" +
+          """"commissionDate":"2026-01-05","categoryCode":"RN-1","receivedBy":"alice",""" +
+          """"sampleSource":"现场抽样","testCategory":"见证取样","flowStatus":"receiving","flowHistory":[],""" +
+          """"createdAt":"2026-12-13T00:00:00Z","updatedAt":"2026-12-13T00:00:00Z",""" +
+          """"judgmentBasis":["GB-1","GB-2"],"testingBasis":["GB-3"],"testParameters":["P-1"]}"""
+
+  @Test
+  @Fn(["M03.F01.I02"])
+  fun `重载回填即塌缩——loadForEdit 回填依据后 selectedParamCodes 落选中并集层`() {
+    // 2026-12-13 用户裁令「参数候选墙塌缩与 web 正典对齐」：web ReceiptFormModal 打开时 initialValues
+    // 回填 judgmentBasis/testingBasis → 并集 useEffect 立即重跑 → 墙塌缩到并集层（重载/重进同语义）。
+    // android 原实现并集在屏层 composable LaunchedEffect，编辑重进时塌缩只在首选发生、重载不塌缩
+    // （T7 live 指纹）——并集收进 VM 后回填即触发，本测钉「重载回填=塌缩」语义。
+    val vm =
+        newVm(
+            engine = routedEngine(mapOf("/api/receipts/r-1" to editJsonWithBasis())),
+            standardParamLinks = { code ->
+              when (code) {
+                "GB-1" -> setOf("P-1", "P-2")
+                "GB-2" -> emptySet()
+                "GB-3" -> setOf("P-2", "P-3")
+                else -> emptySet()
+              }
+            },
+        )
+    assertEquals(
+        emptySet<String>(),
+        vm.state.value.selectedParamCodes,
+        "进表单前并集为空（墙在报告关联/全量层）",
+    )
+    vm.loadForEdit("r-1")
+    awaitUntil { vm.state.value.selectedParamCodes == setOf("P-1", "P-2", "P-3") }
+    assertEquals(
+        setOf("P-1", "P-2", "P-3"),
+        vm.state.value.selectedParamCodes,
+        "回填依据（GB-1∪GB-2∪GB-3）→ 并集非空 → 墙塌缩到并集层（GB-2 空组不吞其余）",
+    )
+  }
+
+  @Test
+  @Fn(["M03.F01.I03"])
+  fun `手选标准墙塌缩到并集层且换报告名称立即清塌缩`() {
+    val vm =
+        newVm(
+            standardParamLinks = { code -> if (code == "GB-1") setOf("P-1") else emptySet() },
+        )
+    fillMinimum(vm)
+    vm.onToggleBasis("JUDGMENT", "GB-1")
+    awaitUntil { vm.state.value.selectedParamCodes == setOf("P-1") }
+    assertEquals(setOf("P-1"), vm.state.value.selectedParamCodes, "手选标准→并集装载→墙塌缩（首选语义）")
+
+    vm.onReportNameSelected("RN-2")
+    assertTrue(
+        vm.state.value.selectedParamCodes.isEmpty(),
+        "换报告名称清三列表并同步清并集——墙立即回报告关联层（web useEffect 空分支同构）",
+    )
+  }
+
+  @Test
+  @Fn(["M03.F01.I02"])
+  fun `并集装载单标准失败不吞其余组——web catch 空数组同构`() {
+    val vm =
+        newVm(
+            engine = routedEngine(mapOf("/api/receipts/r-1" to editJsonWithBasis())),
+            standardParamLinks = { code ->
+              if (code == "GB-1") error("网络失败")
+              else if (code == "GB-3") setOf("P-9") else emptySet()
+            },
+        )
+    vm.loadForEdit("r-1")
+    awaitUntil { vm.state.value.selectedParamCodes == setOf("P-9") }
+    assertEquals(
+        setOf("P-9"),
+        vm.state.value.selectedParamCodes,
+        "GB-1 装载失败按空组计（web .catch(() => []) 同构），GB-3 并集照常落位",
+    )
+    assertFalse(vm.state.value.loadFailed, "并集装载失败不碰 loadFailed（表单仍可用）")
   }
 }

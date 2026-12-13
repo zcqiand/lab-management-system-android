@@ -55,6 +55,8 @@ data class ReceiptFormUiState(
     val judgmentBasis: List<String> = emptyList(),
     val testingBasis: List<String> = emptyList(),
     val testParameters: List<String> = emptyList(),
+    /** 选中标准并集的参数 code 集（墙塌缩过滤第一优先级；2026-12-13 塌缩对齐批收进 VM）。 */
+    val selectedParamCodes: Set<String> = emptySet(),
     val remark: String = "",
     val contractSummary: Contract? = null,
     val errors: Set<String> = emptySet(),
@@ -81,6 +83,8 @@ class ReceiptFormViewModel(
     val currentUser: UserIdentity,
     val clock: LocalDate = LocalDate.now(),
     internal val api: ReceiptsApi = receiptsApi(store, tokens),
+    /** 选中标准→参数 code 集装载缝（rules 域参数字典；屏层装配 client 注入，web 弹窗自持同构）。 */
+    internal val standardParamLinks: suspend (String) -> Set<String>,
     internal val scope: CoroutineScope = CoroutineScope(Dispatchers.Default),
 ) {
   private val _state = MutableStateFlow(ReceiptFormUiState(commissionDate = clock.toString()))
@@ -102,6 +106,9 @@ class ReceiptFormViewModel(
           .fold(
               onSuccess = { receipt ->
                 _state.value = _state.value.fromReceipt(receipt, receiptId)
+                // 回填依据→并集装载（web 打开弹窗 initialValues 回填→useEffect 重跑同构；
+                // 2026-12-13 塌缩对齐批：重载/重进=回填即塌缩，收进 VM 与手选同一触发链）
+                refreshSelectedParamUnion()
               },
               onFailure = { e ->
                 if (e is CancellationException) throw e
@@ -131,7 +138,7 @@ class ReceiptFormViewModel(
     }
   }
 
-  /** 换报告名称：落 categoryCode 并清空判定依据/检测依据/检测参数（web 同构）。 */
+  /** 换报告名称：落 categoryCode 并清空判定依据/检测依据/检测参数与选中并集（web onChange 同构；并集同步清=墙立即回报告关联层）。 */
   fun onReportNameSelected(code: String) {
     _state.value =
         _state.value.copy(
@@ -139,6 +146,7 @@ class ReceiptFormViewModel(
             judgmentBasis = emptyList(),
             testingBasis = emptyList(),
             testParameters = emptyList(),
+            selectedParamCodes = emptySet(),
         )
   }
 
@@ -147,7 +155,7 @@ class ReceiptFormViewModel(
     _state.value = _state.value.patchField(key, value)
   }
 
-  /** 依据 toggle：role ∈ {"JUDGMENT","TESTING"}（裸 code 存取，web `value={s.code}` 同款）。 */
+  /** 依据 toggle：role ∈ {"JUDGMENT","TESTING"}（裸 code 存取，web `value={s.code}` 同款）；并集随勾选重装。 */
   fun onToggleBasis(role: String, code: String) {
     _state.value =
         when (role) {
@@ -155,6 +163,40 @@ class ReceiptFormViewModel(
           "TESTING" -> _state.value.copy(testingBasis = _state.value.testingBasis.toggled(code))
           else -> _state.value
         }
+    if (role == "JUDGMENT" || role == "TESTING") {
+      refreshSelectedParamUnion()
+    }
+  }
+
+  /**
+   * 选中标准并集装载（2026-12-13 用户裁令「参数候选墙塌缩与 web 正典对齐」）：web ReceiptFormModal 的 selectedParamCodes
+   * useEffect 跟随 judgmentBasis/testingBasis **每次**变化重跑——含打开弹窗 initialValues 回填（重载/重进）与手选；android
+   * 原实现把并集放屏层 composable LaunchedEffect， 编辑重进时排在 receipt GET 之后且混入入口请求突发，失败/取消被静默吞成空集且无重试——塌缩
+   * 只在首选时发生、重载不塌缩（T7 live 指纹）。收进 VM：回填/手选同一触发链。落位前快照比对 basis 未再变才写（防旧响应覆盖新状态）；单标准装载失败→该组按空集计（web
+   * `.catch(() => [])` 同构），不吞其余标准的并集。
+   */
+  private fun refreshSelectedParamUnion() {
+    val basis = _state.value.let { it.judgmentBasis + it.testingBasis }
+    scope.launch {
+      val union =
+          basis
+              .map { code ->
+                runCatching { standardParamLinks(code) }
+                    .fold(
+                        onSuccess = { it },
+                        onFailure = { e ->
+                          if (e is CancellationException) throw e
+                          emptySet()
+                        },
+                    )
+              }
+              .flatten()
+              .toSet()
+      val cur = _state.value
+      if (cur.judgmentBasis + cur.testingBasis == basis) {
+        _state.value = cur.copy(selectedParamCodes = union)
+      }
+    }
   }
 
   /** 参数 toggle（裸 code）。 */

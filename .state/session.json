@@ -1,28 +1,25 @@
 {
   "schema": 1,
   "project": "lab-management-system-android",
-  "current_task": "接样单全字段表单+样品管理批 Task 7 收官完成——trace_cmd 全量挂锚（92 功能条目引用完整）+L0-L5 全绿+Maestro live 冒烟 17 步全过（_work/receipt-form-live/ 截图 01-17），live 实修两件（rules 基址缝+四码表 tenantId 容错垫）随批落码，CHANGELOG 入册",
+  "current_task": "参数候选墙塌缩与 web 正典对齐批（2026-12-13 用户裁令）——选中标准并集收进 ReceiptFormViewModel（selectedParamCodes+standardParamLinks 装载缝），回填/手选同一触发链，屏层并集 LaunchedEffect 退役；红先 3 新测挂 M03.F01.I02/I03，trace 重灌，gate exit 0",
   "done": [
-    "T1 生成区 explicitNulls=false 后处理（spec 二次裁定在案，见 CHANGELOG T1 条）",
-    "T2-T6 表单屏/状态机/schema 解析器/样品管理分区+编辑器分批落地（各条 CHANGELOG 在册，四门全绿）",
-    "T7 前半：trace_cmd 重灌+gate 全绿（控制器完成，本会话不重跑 trace/L5）",
-    "T7 后半 live 实修一：SampleManagerApis 四生成 API 捆绑缝——samples 走会话基址，catalog/report-names/report-name-interfaces 三面走 rulesBaseUrl(isProdBuild)（nextjs 无同名 route，整站基址=catch-all HTML 200 静默空选项）",
-    "T7 后半 live 实修二：platformDictShimEngine——rules 四码表响应剥 tenantId（平台级码表无 tenant 列）撞 shared required 钉面，严格 kotlinx MissingFieldException 被容错吞空=四下拉全空；engine 层对 /api/catalog/ 响应逐行注入缺省键+重钉 Content-Length（体变长沿用旧头=SavedCall mismatch，真链路实锤），新增单测钉面；detekt ReturnCount 真修拆 repackCatalogResponse",
-    "T7 后半 Maestro live 冒烟全绿：17 步 17 截图（登录→列表→编辑态全字段→保存→样品新建 S1 自动编号/码表下拉→卡片→退出重进回填），服务端 judgmentBasis/testParameters/remark/sample 四面持久化核验；T6 观察项（分区挂载 GET 无重试）live 未复现静默缺失，随批关闭"
+    "接样单全字段表单+样品管理批收官（026f15b+终审 fix 波 8fcf88d，复审 Approved，最终构建减配 live 绿）",
+    "四码表控件终裁落地：DictComboField→DictSelectField 纯下拉（fe7ccf6，readOnly+「——」清值+echo-append 保留，Maestro 码表单步绿）",
+    "新建接样单入口恢复（eea6a4e，bf0d603 退役按钮回归，红先 ReceiptFormTargetTest，live 全链绿 4 截图，trace 新锚 M03.F01.I03/I02）",
+    "码表批② shared 摘键（4d42191）随 regen 波落地 android：生成模型无 tenantId（6e1df0c）",
+    "platformDictShimEngine 垫撤除（002bfac）：engine wrapper/repackCatalogResponse/injectTenantId/Content-Length 重钉整套删，catalog 接线回裸 engine，旧垫单测翻转红先，净删 91 行"
   ],
-  "next": "批收官完成（终审 fix 波 8fcf88d+复审 Approved+最终构建减配 live 重跑绿），等用户点头 push（android 0a8851a..8fcf88d + suite 87fc71f）。后续候选挂账：①契约偏差人批（见 open_questions）②终审 deferred：接样单 PUT wire 测试/ext 面板时序/VM scope+engine teardown sweep。2026-12-13 人裁：手机端不要 M03.F03 数据录入/M03.F07 报告发放/M03.F08 报告归档（全手机端同）——镜像现状已一致零操作；手机端禁新建这三域功能",
-  "open_questions": [
-    "契约偏差待人批：shared 契约钉四码表 tenantId 必填 vs rules 仓平台级码表响应剥键（ADR-0029 禁消费仓单方面改 shared）——候选方案：改 shared 契约（码表模型 tenantId 可空/省键）或 rules 补空 tenantId 或维持 app 侧容错垫；垫随裁定走",
-    "参数候选墙塌缩只在首选时发生、重载不塌缩（live 指纹）——是否与 web 正典对齐待人裁",
-    "四码表可输自由值 vs web 正典纯下拉（2026-11-14 用户令）——android spec 2026-12-12 批文在先暂保留；回归修法=DictComboField 换 readOnly+「——」清值项（一行级），要回归说一声"
-  ],
+  "next": "等用户点头 push（0a8851a..002bfac 全链未 push）；suite gitlink 推进随码表批收官；后续批候选：接样单 PUT wire 测试/ext 面板时序/VM scope teardown sweep（终审 deferred）",
+  "open_questions": [],
   "dont": [
     "不要改 .harness/stack.json 让门变松",
     "不要给 skip 的测试挂功能 ID",
-    "ktor engine 包装不可 `by inner` 委托——默认接口方法 install 以被调实例绑定 Engine 阶段拦截，委托会把 inner 装进管线致包装层 execute 被旁路（T7 实修一首版实证）；须显式实现 HttpClientEngine 接口",
-    "ktor 响应体重写必须重钉 Content-Length——MockEngine 不发该头故单测拦不住，须真链路探针钉面（T7 实修二）",
-    "Maestro：disabled EditText 断言须 enabled:false 且工具仍判 not-visible（以截图佐证）；IME 已闭时 hideKeyboard 走 BACK 会误关 ModalBottomSheet（保存静默丢失，输入后弃用改 scrollUntilVisible）；Text 断言精确匹配整节点（副标题复合行须整行断言）",
-    "Maestro 每轮运行会变更服务端 fixture（勾选翻转/输入追加/样品累积）——重跑前必须 API 删单+重灌 fixture"
+    "Maestro hideKeyboard 规则收敛（两指纹合流）：IME 开着才可 hideKeyboard——IME 已闭时走 BACK 误关 ModalBottomSheet（保存静默丢失）；IME 覆盖保存条时 scrollUntilVisible 判可见但点按落 IME 静默丢失，inputText 后先 hideKeyboard 再点",
+    "Maestro Text 断言精确匹配整节点；表单字段 label 带「 *」尾缀，选择器须 .* 正则收尾",
+    "Maestro 每轮运行会变更服务端 fixture——重跑前必须 API 删单+重灌",
+    "模拟器冷启动软渲染 ~225s；adbd offline 挂死须 taskkill qemu 冷重启；gradle installDebug density/ABI 坑走 adb 直装",
+    "ktor 响应体改写必须重钉 Content-Length（真链路指纹；本仓垫已撤，知识保留防复发）",
+    "ktor engine 包装禁 by inner 委托（默认接口方法 install 绑定被调实例）"
   ],
-  "last_gate_passed_at": "2026-12-13T04:00:00+08:00"
+  "last_gate_passed_at": "2026-12-13T12:00:00+08:00"
 }

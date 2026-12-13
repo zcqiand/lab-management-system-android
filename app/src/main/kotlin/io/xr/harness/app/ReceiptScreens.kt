@@ -154,15 +154,17 @@ internal fun ReceiptFormScreen(
     FormLoadingScaffold(onDismiss = onDismiss)
     return
   }
+  val reportNamesClient = remember { formReportNamesApi(store, tokens, isProdBuild) }
+  val dictionaryClient = remember { formDictionaryApi(store, tokens, isProdBuild) }
   val vm =
       rememberReceiptFormViewModel(
           store = store,
           tokens = tokens,
           user = user,
           contracts = loadedContracts,
+          // 选中标准并集装载缝（rules 域参数字典；2026-12-13 塌缩对齐批收进 VM，屏层只装配 client）
+          standardParamLinks = { code -> loadStandardParameterCodes(dictionaryClient, code) },
       )
-  val reportNamesClient = remember { formReportNamesApi(store, tokens, isProdBuild) }
-  val dictionaryClient = remember { formDictionaryApi(store, tokens, isProdBuild) }
   var sources by remember { mutableStateOf<ReceiptFormSources?>(null) }
   LaunchedEffect(Unit) {
     runCatching { loadReceiptFormSources(reportNamesClient, dictionaryClient) }
@@ -187,7 +189,6 @@ internal fun ReceiptFormScreen(
       contracts = loadedContracts,
       sources = sources,
       reportNamesClient = reportNamesClient,
-      dictionaryClient = dictionaryClient,
       onDismiss = onDismiss,
       sampleSection = {
         val r = sampleReceipt
@@ -205,6 +206,7 @@ private fun rememberReceiptFormViewModel(
     tokens: TokenHolder,
     user: WhoamiUser?,
     contracts: List<Contract>,
+    standardParamLinks: suspend (String) -> Set<String>,
 ): ReceiptFormViewModel =
     remember(contracts) {
       ReceiptFormViewModel(
@@ -217,6 +219,7 @@ private fun rememberReceiptFormViewModel(
                   // displayName 允许空串——receivedBy 走 VM 内 ifEmpty 回退链（禁 ?: 兜空串坑）
                   displayName = user?.displayName.orEmpty(),
               ),
+          standardParamLinks = standardParamLinks,
       )
     }
 
@@ -278,29 +281,27 @@ private suspend fun loadFormContracts(store: SessionStore, tokens: TokenHolder):
   return resp.body().items
 }
 
-/** 依据/参数候选关联面（屏层拉取的角色标准 code 集 + 参数 code 集；过滤引擎=T2 纯函数）。 */
+/**
+ * 依据/参数候选关联面（屏层拉取的角色标准 code 集 + 报告参数 code 集；过滤引擎=T2 纯函数）。 选中标准并集（selectedParamCodes）已收进
+ * VM（2026-12-13 塌缩对齐批——回填/手选同一触发链）。
+ */
 private data class BasisLinkState(
     val judgmentCodes: Set<String>,
     val testingCodes: Set<String>,
     val reportParamCodes: Set<String>,
-    val selectedParamCodes: Set<String>,
 )
 
-/** 关联面装载（web useEffect 三面同构：报告名称→角色标准/报告参数；选中并集→参数）。 */
+/** 关联面装载（web useEffect 两面同构：报告名称→角色标准/报告参数；选中并集装载在 VM refreshSelectedParamUnion）。 */
 @Composable
 private fun rememberBasisLinkState(
     categoryCode: String,
-    judgmentBasis: List<String>,
-    testingBasis: List<String>,
     reportNamesClient: ReportNamesApi,
-    dictionaryClient: InspectionDictionaryApi,
 ): BasisLinkState {
   var judgmentCodes by remember { mutableStateOf(emptySet<String>()) }
   var testingCodes by remember { mutableStateOf(emptySet<String>()) }
   var reportParamCodes by remember { mutableStateOf(emptySet<String>()) }
-  var selectedParamCodes by remember { mutableStateOf(emptySet<String>()) }
 
-  // 报告名称→角色标准关联 + 报告参数关联（web 两 useEffect 同构，顺序装载确定性）
+  // 报告名称→角色标准关联 + 报告参数关联（web useEffect 同构，顺序装载确定性）
   LaunchedEffect(categoryCode) {
     if (categoryCode.isEmpty()) {
       judgmentCodes = emptySet()
@@ -314,17 +315,7 @@ private fun rememberBasisLinkState(
       reportParamCodes = loadReportParameterCodes(reportNamesClient, categoryCode)
     }
   }
-  // 选中标准并集→参数 code 集（web selected useEffect 同构）
-  LaunchedEffect(judgmentBasis, testingBasis) {
-    val selected = judgmentBasis + testingBasis
-    selectedParamCodes =
-        if (selected.isEmpty()) {
-          emptySet()
-        } else {
-          selected.flatMap { loadStandardParameterCodes(dictionaryClient, it) }.toSet()
-        }
-  }
-  return BasisLinkState(judgmentCodes, testingCodes, reportParamCodes, selectedParamCodes)
+  return BasisLinkState(judgmentCodes, testingCodes, reportParamCodes)
 }
 
 /**
@@ -337,19 +328,12 @@ private fun ReceiptFormBody(
     contracts: List<Contract>,
     sources: ReceiptFormSources?,
     reportNamesClient: ReportNamesApi,
-    dictionaryClient: InspectionDictionaryApi,
     onDismiss: () -> Unit,
     sampleSection: @Composable () -> Unit,
 ) {
   val s by vm.state.collectAsState()
   val links =
-      rememberBasisLinkState(
-          categoryCode = s.categoryCode,
-          judgmentBasis = s.judgmentBasis,
-          testingBasis = s.testingBasis,
-          reportNamesClient = reportNamesClient,
-          dictionaryClient = dictionaryClient,
-      )
+      rememberBasisLinkState(categoryCode = s.categoryCode, reportNamesClient = reportNamesClient)
 
   Column(modifier = Modifier.fillMaxSize()) {
     FormHeaderBar(mode = s.mode, onDismiss = onDismiss)
@@ -601,16 +585,16 @@ private fun BasisSectionContent(
   )
   Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
     Text(
-        text = "检测参数" + paramHint(links.selectedParamCodes, links.reportParamCodes),
+        text = "检测参数" + paramHint(s.selectedParamCodes, links.reportParamCodes),
         style = MaterialTheme.typography.bodyMedium,
     )
     ChipGroup(
         items =
-            parameterCandidates(src.parameters, links.selectedParamCodes, links.reportParamCodes)
-                .map { p ->
-                  val label = p.unit?.let { unit -> "${p.name}（$unit）" } ?: p.name
-                  FormChipItem(code = p.code, label = label)
-                },
+            parameterCandidates(src.parameters, s.selectedParamCodes, links.reportParamCodes).map {
+                p ->
+              val label = p.unit?.let { unit -> "${p.name}（$unit）" } ?: p.name
+              FormChipItem(code = p.code, label = label)
+            },
         selected = s.testParameters,
         emptyCopy = "（无参数）",
         onToggle = { vm.onToggleParameter(it) },
