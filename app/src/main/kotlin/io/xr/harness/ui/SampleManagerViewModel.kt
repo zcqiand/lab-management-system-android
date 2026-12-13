@@ -23,6 +23,7 @@ import io.xr.lab.shared.models.UpdateSampleRequest
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -63,14 +64,21 @@ data class SampleFormValues(
 /**
  * 四生成 API 捆绑缝（samples 走会话基址；catalog/report-names/report-name-interfaces 三面走 rules 基址—— rules 域直连改造后
  * nextjs 无同名 route，整站基址打过去=catch-all HTML 静默空选项（T7 live 首航实修， ReceiptScreens formReportNamesApi
- * 同姿势）；public——VM 构造签名暴露，测试注入同形）。
+ * 同姿势）；public——VM 构造签名暴露，测试注入同形）。 ownedEngine=自建 engine 引用（Minor-9：VM onCancel 随 scope 一并 close；注入
+ * engine 归调用方所有，此处 null 不收）。
  */
 class SampleManagerApis(
     val samples: SamplesApi,
     val catalog: InspectionCatalogApi,
     val reportNames: ReportNamesApi,
     val reportNameInterfaces: ReportNameInterfacesApi,
-)
+    private val ownedEngine: HttpClientEngine? = null,
+) {
+  /** 自建 engine 关闭（Minor-9：每建 CIO engine 持线程池，无 close 缝则泄漏）；注入 engine no-op。 */
+  fun closeOwnedEngine() {
+    ownedEngine?.close()
+  }
+}
 
 /**
  * Api 构造（baseUrl 缺失显式抛，禁 env 兜底；ReceiptsApiSupport 同形）。engine/配置四 API 共享一份；engine/config 可注入（测试
@@ -93,6 +101,7 @@ internal fun sampleManagerApis(
       catalog = InspectionCatalogApi(rulesBase, engine, config),
       reportNames = ReportNamesApi(rulesBase, engine, config),
       reportNameInterfaces = ReportNameInterfacesApi(rulesBase, engine, config),
+      ownedEngine = if (httpClientEngine == null) engine else null,
   )
 }
 
@@ -109,7 +118,11 @@ internal fun sampleManagerApis(
  *   reportNameCode 挂载的界面 → parseSampleFormSchema(config.fields)。
  * - save：sampleCode trim 后空白→不发起请求直接回调（web 保存钮 disabled 同构）；create→POST /api/samples、 update→PUT
  *   /api/samples/{id}，body `{...form, ext, receiptId}` 原样发（空串显式 ""）。
+ *
+ * TooManyFunctions 定向豁免（2026-12-13 扫尾批 T6+Minor-9）：onCancel teardown 缝入列后 11 函数—— 样品分区 15
+ * 字段构造/装载/保存/删除/取消职责族单类收口（web SampleManagerModal 单文件同构），拆类反伤镜像对齐。
  */
+@Suppress("TooManyFunctions")
 class SampleManagerViewModel(
     store: SessionStore,
     tokens: TokenHolder,
@@ -128,6 +141,17 @@ class SampleManagerViewModel(
 
   private val _samples = MutableStateFlow<List<Sample>>(emptyList())
   val samples: StateFlow<List<Sample>> = _samples.asStateFlow()
+
+  /**
+   * 屏层 onDispose 钩（2026-12-13 扫尾批 T6 teardown + Minor-9）：取消 VM scope 在途协程（init
+   * 界面字典/reload/dictOptions/ save/delete），并 close 自建 engine（注入 engine 归调用方，closeOwnedEngine no-op）。
+   * 无此缝时关屏后在途网络跑完才死、CIO engine 线程池泄漏。 取消后本 VM 不可再用（SampleManagerViewModelTest onCancel 钉面）；屏层
+   * DisposableEffect onDispose 一次性调用。
+   */
+  fun onCancel() {
+    scope.cancel()
+    apis.closeOwnedEngine()
+  }
 
   private val _dictOptions = MutableStateFlow(SampleDictOptions())
   private var dictLoadedCode: String? = null

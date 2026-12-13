@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -129,6 +130,10 @@ private fun Set<String>.errorCopy(key: String): String? =
  * 关屏；create 成功同屏切编辑态不导航）。 合同/报告名称下拉只列已提供选项——EDIT 态未知 id 险面由此保持不可达。
  */
 // @entry M03.F01.I02 — 接样单新建/编辑全字段表单（单屏分区滚动）
+// LongParameterList 定向豁免（2026-12-13 扫尾批 T4：文件级排除收窄至此）：路由适配面
+// target/user/isProdBuild/onDismiss/store/tokens 六参=SDD brief 钉签名（原 detekt.yml 文件级排除
+// 附带覆盖同文件 ReceiptDetailScreen，收窄为逐函数豁免）
+@Suppress("LongParameterList")
 @Composable
 internal fun ReceiptFormScreen(
     target: ReceiptFormTarget,
@@ -207,21 +212,26 @@ private fun rememberReceiptFormViewModel(
     user: WhoamiUser?,
     contracts: List<Contract>,
     standardParamLinks: suspend (String) -> Set<String>,
-): ReceiptFormViewModel =
-    remember(contracts) {
-      ReceiptFormViewModel(
-          store = store,
-          tokens = tokens,
-          contracts = contracts,
-          currentUser =
-              UserIdentity(
-                  username = user?.username ?: store.username.orEmpty(),
-                  // displayName 允许空串——receivedBy 走 VM 内 ifEmpty 回退链（禁 ?: 兜空串坑）
-                  displayName = user?.displayName.orEmpty(),
-              ),
-          standardParamLinks = standardParamLinks,
-      )
-    }
+): ReceiptFormViewModel {
+  val vm =
+      remember(contracts) {
+        ReceiptFormViewModel(
+            store = store,
+            tokens = tokens,
+            contracts = contracts,
+            currentUser =
+                UserIdentity(
+                    username = user?.username ?: store.username.orEmpty(),
+                    // displayName 允许空串——receivedBy 走 VM 内 ifEmpty 回退链（禁 ?: 兜空串坑）
+                    displayName = user?.displayName.orEmpty(),
+                ),
+            standardParamLinks = standardParamLinks,
+        )
+      }
+  // teardown（2026-12-13 扫尾批 T3）：关屏取消在途 loadForEdit/并集装载/submit 协程
+  DisposableEffect(vm) { onDispose { vm.onCancel() } }
+  return vm
+}
 
 /**
  * EDIT 态按 receiptId 补拉 receipt 本体（样品 VM 构造需 id+commissionCode 编号前缀真源；表单 VM 只留 receiptId）。EDIT
@@ -260,7 +270,7 @@ private fun SampleSectionSlot(
     receipt: SampleReceipt,
     isProdBuild: Boolean,
 ) {
-  SampleManagerSection(
+  val vm =
       remember(receipt.id) {
         SampleManagerViewModel(
             store = store,
@@ -268,8 +278,10 @@ private fun SampleSectionSlot(
             receipt = receipt,
             isProdBuild = isProdBuild,
         )
-      },
-  )
+      }
+  // teardown（2026-12-13 扫尾批 T6+Minor-9）：关屏取消在途协程并 close 自建 engine
+  DisposableEffect(vm) { onDispose { vm.onCancel() } }
+  SampleManagerSection(vm)
 }
 
 /** 合同列表装载（下拉选项真源；失败→空列表=无选项，禁 demo 字面量兜底）。 */
@@ -320,8 +332,10 @@ private fun rememberBasisLinkState(
 
 /**
  * 表单屏本体：四可折叠分区滚动 + 底部保存条（分区内容拆各 SectionContent； 依据/参数候选关联面屏层拉取， 过滤引擎=T2 纯函数
- * candidatesForRole/parameterCandidates）。
+ * candidatesForRole/parameterCandidates）。 LongParameterList 定向豁免（2026-12-13 扫尾批 T4
+ * 收窄）：vm/合同/三源/rules client/ 关屏/样品分区槽六参=分区内容装配面本身。
  */
+@Suppress("LongParameterList")
 @Composable
 private fun ReceiptFormBody(
     vm: ReceiptFormViewModel,
@@ -359,7 +373,11 @@ private fun ReceiptFormBody(
   }
 }
 
-/** 四可折叠分区滚动列（rememberSaveable 展开态；编辑态追加样品管理分区——T6 SampleManagerSection 实装）。 */
+/**
+ * 四可折叠分区滚动列（rememberSaveable 展开态；编辑态追加样品管理分区——T6 SampleManagerSection 实装）。 LongParameterList
+ * 定向豁免（2026-12-13 扫尾批 T4 收窄）：vm+s 快照+合同/三源/关联面+样品分区槽+modifier 七参=分区装配面本身。
+ */
+@Suppress("LongParameterList")
 @Composable
 private fun FormScrollSections(
     vm: ReceiptFormViewModel,
@@ -647,8 +665,12 @@ private fun FormSection(
   }
 }
 
-/** 合同下拉（只列已提供合同；编辑态禁改；显示 `contractCode　projectName` 全角空格连接）。 */
+/**
+ * 合同下拉（只列已提供合同；编辑态禁改；显示 `contractCode　projectName` 全角空格连接）。 LongParameterList 定向豁免 （2026-12-13 扫尾批
+ * T4 收窄）：label/value/enabled/options/errorText/onSelect=下拉字段面本身。
+ */
 @OptIn(ExperimentalMaterial3Api::class)
+@Suppress("LongParameterList")
 @Composable
 private fun DropdownField(
     label: String,
@@ -746,7 +768,11 @@ private fun ChipGroup(
   }
 }
 
-/** 文本字段（label/placeholder/错误红字；电话面传 KeyboardType.Phone）。 */
+/**
+ * 文本字段（label/placeholder/错误红字；电话面传 KeyboardType.Phone）。 LongParameterList 定向豁免（2026-12-13 扫尾批 T4
+ * 收窄）：label/value/errorText/placeholder/keyboardType/onValueChange=文本字段面本身。
+ */
+@Suppress("LongParameterList")
 @Composable
 private fun TextFieldField(
     label: String,

@@ -15,6 +15,10 @@ import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -89,6 +93,15 @@ class ReceiptFormViewModel(
 ) {
   private val _state = MutableStateFlow(ReceiptFormUiState(commissionDate = clock.toString()))
   val state: StateFlow<ReceiptFormUiState> = _state.asStateFlow()
+
+  /**
+   * 屏层 onDispose 钩（2026-12-13 扫尾批 T3 teardown）：取消 VM scope 在途协程（loadForEdit/并集装载/submit）。 无此缝时关屏后
+   * 在途网络跑完才死——白耗连接且回调触达已卸载屏。 取消后本 VM 不可再用（submit/loadForEdit 协程不入执行，ReceiptFormViewModelTest
+   * onCancel 钉面）；屏层 DisposableEffect onDispose 一次性调用。
+   */
+  fun onCancel() {
+    scope.cancel()
+  }
 
   /**
    * EDIT 入口：GET 单回填全字段；commissionDate 空串→今天（假时钟）；contractSummary 从 contracts 列表按 contractId 带出（web
@@ -178,26 +191,29 @@ class ReceiptFormViewModel(
   private fun refreshSelectedParamUnion() {
     val basis = _state.value.let { it.judgmentBasis + it.testingBasis }
     scope.launch {
-      val union =
-          basis
-              .map { code ->
-                runCatching { standardParamLinks(code) }
-                    .fold(
-                        onSuccess = { it },
-                        onFailure = { e ->
-                          if (e is CancellationException) throw e
-                          emptySet()
-                        },
-                    )
-              }
-              .flatten()
-              .toSet()
+      // 多标准 links 并行装载（2026-12-13 扫尾批 T4③，web Promise.all 同构）：全数在途，
+      // 单标准失败按空组计（下方 fold），任一取消原样上抛。落位前快照比对防旧响应覆盖新状态。
+      val union = coroutineScope {
+        basis.map { code -> async { loadStandardParamLinks(code) } }.awaitAll().flatten().toSet()
+      }
       val cur = _state.value
       if (cur.judgmentBasis + cur.testingBasis == basis) {
         _state.value = cur.copy(selectedParamCodes = union)
       }
     }
   }
+
+  /** 单标准并集装载容错：网络/解码异常按空组计（web `.catch(() => [])` 同构）；取消原样上抛。 */
+  private suspend fun loadStandardParamLinks(code: String): Set<String> = runCatching {
+    standardParamLinks(code)
+  }
+      .fold(
+          onSuccess = { it },
+          onFailure = { e ->
+            if (e is CancellationException) throw e
+            emptySet()
+          },
+      )
 
   /** 参数 toggle（裸 code）。 */
   fun onToggleParameter(code: String) {

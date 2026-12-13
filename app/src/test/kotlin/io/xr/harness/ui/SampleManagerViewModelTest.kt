@@ -26,6 +26,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -72,10 +73,12 @@ class SampleManagerViewModelTest {
   private fun listJson(vararg items: String): String =
       """{"items":[${items.joinToString(",")}],"page":1,"pageSize":200,"total":${items.size}}"""
 
-  /** 码表行最小 JSON（四码表 models/specs/grades/brands 同形状）。 */
-  private fun catalogItemJson(code: String, name: String, objCode: String?): String =
-      """{"code":"$code","tenantId":"t-1","name":"$name","sortOrder":1,"createdAt":"$NOW",""" +
-          """"updatedAt":"$NOW","inspectionObjectCode":"$objCode"}"""
+  /** 码表行最小 JSON（四码表 models/specs/grades/brands 同形状；objCode=null 缺键——不落 "null" 字符串伪影）。 */
+  private fun catalogItemJson(code: String, name: String, objCode: String?): String {
+    val objJson = if (objCode == null) "" else ""","inspectionObjectCode":"$objCode""""
+    return """{"code":"$code","tenantId":"t-1","name":"$name","sortOrder":1,"createdAt":"$NOW",""" +
+        """"updatedAt":"$NOW"$objJson}"""
+  }
 
   /** 报告名称界面最小 JSON（config.fields 即表单 schema）。 */
   private fun interfaceJson(code: String, fieldsJson: String): String =
@@ -371,6 +374,7 @@ class SampleManagerViewModelTest {
     var done = false
     vm.save(form(supplyUnit = ""), ext = mapOf("cure" to "自然养护"), editingId = null) { done = it }
     awaitUntil { done }
+    assertTrue(done, "成功路径回调 onResult(true)（2026-12-13 扫尾批 T6①：awaitUntil 只等回调到达，成败须显式钉）")
 
     val body = Json.parseToJsonElement(api.bodyOf(HttpMethod.Post, "/api/samples")).jsonObject
     assertEquals("WT-1-S1", body["sampleCode"]?.jsonPrimitive?.content, "sampleCode 必填上 wire")
@@ -406,6 +410,7 @@ class SampleManagerViewModelTest {
       done = it
     }
     awaitUntil { done }
+    assertTrue(done, "成功路径回调 onResult(true)（T6① 同款钉面）")
 
     val body = Json.parseToJsonElement(api.bodyOf(HttpMethod.Put, "/api/samples/s-1")).jsonObject
     assertEquals("WT-1-S1-renamed", body["sampleCode"]?.jsonPrimitive?.content)
@@ -448,6 +453,7 @@ class SampleManagerViewModelTest {
     var done = false
     vm.delete("s-1") { done = it }
     awaitUntil { done }
+    assertTrue(done, "成功路径回调 onResult(true)（T6① 同款钉面）")
     assertTrue(vm.samples.value.isEmpty(), "delete 204→samples 刷新为空（onDone 前完成）")
   }
 
@@ -577,5 +583,35 @@ class SampleManagerViewModelTest {
           "响应体须原样透传（垫已撤，不得再注入 tenantId 缺省键），实际=$raw",
       )
     }
+  }
+
+  @Test
+  @Fn(["M03.F03.I01"])
+  fun `onCancel 取消在途装载——dictOptions 停 loading 且 samples 不落（屏层 onDispose 收口）`() {
+    // 2026-12-13 扫尾批 T6 teardown：VM 自有 scope 原无取消缝（关屏后在途协程跑完才死）。
+    // 屏层 DisposableEffect onDispose 调 onCancel；本测钉取消语义——取消后 reload/dictOptions 不入执行。
+    val api = RoutedApi()
+    api.on(
+        HttpMethod.Get,
+        "/api/samples",
+        bodies = arrayOf(listJson(sampleJson("s-1", "WT-1-S1"))),
+    )
+    api.on(
+        HttpMethod.Get,
+        "/api/catalog/models",
+        bodies = arrayOf(listJson(catalogItemJson("M-1", "C30", "OBJ-A"))),
+    )
+    api.on(HttpMethod.Get, "/api/catalog/specs", bodies = arrayOf(listJson()))
+    api.on(HttpMethod.Get, "/api/catalog/grades", bodies = arrayOf(listJson()))
+    api.on(HttpMethod.Get, "/api/catalog/brands", bodies = arrayOf(listJson()))
+    api.on(HttpMethod.Get, "/api/report-names/links/object", bodies = arrayOf(listJson()))
+
+    val vm = newVm(api.engine())
+    vm.onCancel()
+    vm.reload()
+    val flow = vm.dictOptions("RN-1")
+    Thread.sleep(300)
+    assertTrue(flow.value.loading, "scope 取消后四码表装载协程不执行（loading 不解除）")
+    assertTrue(vm.samples.value.isEmpty(), "取消后 reload 不落列表")
   }
 }

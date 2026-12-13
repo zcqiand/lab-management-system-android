@@ -20,6 +20,9 @@ import io.xr.lab.shared.models.ContractStatus
 import io.xr.lab.shared.models.RetestMode
 import java.time.LocalDate
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -524,5 +527,52 @@ class ReceiptFormViewModelTest {
         "GB-1 装载失败按空组计（web .catch(() => []) 同构），GB-3 并集照常落位",
     )
     assertFalse(vm.state.value.loadFailed, "并集装载失败不碰 loadFailed（表单仍可用）")
+  }
+
+  @Test
+  @Fn(["M03.F01.I02"])
+  fun `并集装载并行——多标准 links 请求在途重叠（web Promise 汇合对齐）`() {
+    // 2026-12-13 扫尾批 T4③：web useEffect 并集装载走 Promise.all（全数在途），android 串行 map
+    // 逐个 await——首请求等第二请求开工，串行实现永远等不到 → 5s 超时红；并行 async 落地即绿。
+    val secondStarted = CountDownLatch(1)
+    val timedOut = AtomicBoolean(false)
+    val vm =
+        newVm(
+            engine = routedEngine(mapOf("/api/receipts/r-1" to editJsonWithBasis())),
+            standardParamLinks = { code ->
+              when (code) {
+                "GB-1" -> {
+                  if (!secondStarted.await(5, TimeUnit.SECONDS)) timedOut.set(true)
+                  setOf("P-1")
+                }
+                else -> {
+                  secondStarted.countDown()
+                  if (code == "GB-3") setOf("P-3") else emptySet()
+                }
+              }
+            },
+        )
+    vm.loadForEdit("r-1")
+    awaitUntil { vm.state.value.selectedParamCodes == setOf("P-1", "P-3") }
+    assertFalse(
+        timedOut.get(),
+        "links 装载须并行（web Promise.all 同构）；串行=GB-1 等待超时被钉为红",
+    )
+  }
+
+  @Test
+  @Fn(["M03.F01.I03"])
+  fun `onCancel 取消在途提交——回调不触发且请求不发（屏层 onDispose 收口）`() {
+    // 2026-12-13 扫尾批 T3 teardown：VM 自有 scope 原无取消缝（关屏后在途协程跑完才死）。
+    // 屏层 DisposableEffect onDispose 调 onCancel；本测钉取消语义——取消后 submit 不入执行。
+    val (engine, captured) = capturingEngine()
+    val vm = newVm(engine = engine)
+    fillMinimum(vm)
+    vm.onCancel()
+    var done: ReceiptFormUiState? = null
+    vm.submit(EMPTY_SOURCES) { done = it }
+    Thread.sleep(300)
+    assertNull(done, "scope 取消后 submit 协程不入执行，onDone 不回调")
+    assertTrue(captured.isEmpty(), "取消后不发网络")
   }
 }

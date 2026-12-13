@@ -9,6 +9,9 @@ import io.ktor.http.Parameters
 import io.ktor.http.headersOf
 import io.xr.lab.shared.api.InspectionDictionaryApi
 import io.xr.lab.shared.api.ReportNamesApi
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -147,6 +150,40 @@ class ReceiptFormSourcesTest {
     assertTrue(sources.failed, "异常路径同样归 failed（catch→空列表）")
     assertTrue(sources.standards.isEmpty())
     assertEquals(listOf("RN-1"), sources.reportNames.map { it.code })
+    assertEquals(listOf("P-1"), sources.parameters.map { it.code })
+  }
+
+  @Test
+  fun `三源并行装载——三请求在途重叠（web Promise 汇合对齐）`() {
+    // 2026-12-13 扫尾批 T2①：web 三源走 Promise.all（全数在途），android 顺序装载串行——
+    // 本测 latch(3) 钉三请求在途重叠：串行实现首请求永远等不齐三路 → 5s 超时红；并行落地即绿。
+    val allInFlight = CountDownLatch(3)
+    val timedOut = AtomicBoolean(false)
+    val engine: HttpClientEngine = MockEngine { request ->
+      allInFlight.countDown()
+      if (!allInFlight.await(5, TimeUnit.SECONDS)) timedOut.set(true)
+      val body =
+          when (request.url.encodedPath) {
+            PATH_REPORT_NAMES -> REPORT_NAMES_OK
+            PATH_STANDARDS -> STANDARDS_OK
+            else -> PARAMETERS_OK
+          }
+      respond(
+          content = body,
+          status = HttpStatusCode.OK,
+          headers = headersOf(HttpHeaders.ContentType, "application/json"),
+      )
+    }
+    val reportNamesApi = ReportNamesApi(baseUrl = "http://mock", httpClientEngine = engine)
+    val dictApi = InspectionDictionaryApi(baseUrl = "http://mock", httpClientEngine = engine)
+    val sources = runBlocking { loadReceiptFormSources(reportNamesApi, dictApi) }
+    assertFalse(sources.failed, "三源全 200 不得标失败")
+    assertFalse(
+        timedOut.get(),
+        "三源须并行在途（web Promise.all 同构）；串行=首请求等待超时被钉为红",
+    )
+    assertEquals(listOf("RN-1"), sources.reportNames.map { it.code })
+    assertEquals(listOf("GB-1"), sources.standards.map { it.code })
     assertEquals(listOf("P-1"), sources.parameters.map { it.code })
   }
 }
