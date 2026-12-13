@@ -6,6 +6,15 @@
 
 ## [Unreleased]
 
+- **四码表控件回归纯下拉（2026-12-13 用户终裁「web 正典 DictSelect 纯下拉为准」，可输自由值退役）**——
+  `SampleEditorSheet.kt` DictComboField（可编辑文本+下拉建议）改 DictSelectField：readOnly 展示
+  （MenuAnchorType.PrimaryNotEditable）+点选弹菜单，不可自由键入；首项「——」清值哨兵（选中写空串，
+  web `<option value="">——</option>` 同语义）；**回显追加保留**——既有值不在选项集时追加显示不静默
+  丢值（web `!known` 同款，历史数据不丢显），抽出纯函数 `dictSelectItems`（JVM 单测锚
+  `DictSelectItemsTest` 4 断言，红先：Unresolved reference 编译红→实现转绿）。码表选项来源/过滤
+  逻辑（报告名称关联过滤、links 失败退化全量、tenantId 容错垫）零改动。spec 2026-12-12
+  「可输自由值兜底」条款随之翻转。gate L0-L5 全绿；Maestro live 码表单步改点选复跑
+  （`_work/receipt-form-live/flow-select-regress.yaml`+截图 `screenshots-select-regress/`）。
 - **接样单表单批 T7：trace/gate 全绿+live 冒烟收官+两实修（2026-12-13，SDD 批次）**——
   trace_cmd 全量挂锚（92 功能条目引用完整）、L0-L5 全绿、Maestro live 冒烟 17 步全过
   （`_work/receipt-form-live/`：flow.yaml+fixture-receipt.json+截图 01-17；登录→列表→编辑态

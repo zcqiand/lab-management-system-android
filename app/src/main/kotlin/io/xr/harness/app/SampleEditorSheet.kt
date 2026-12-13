@@ -218,28 +218,28 @@ private fun SampleEditorFields(
       value = form.sampleName,
       onValueChange = { onForm(form.copy(sampleName = it)) },
   )
-  DictComboField(
+  DictSelectField(
       label = "型号",
       value = form.model,
       options = dicts.models,
       loading = dicts.loading,
       onValueChange = { onForm(form.copy(model = it)) },
   )
-  DictComboField(
+  DictSelectField(
       label = "规格",
       value = form.specification,
       options = dicts.specifications,
       loading = dicts.loading,
       onValueChange = { onForm(form.copy(specification = it)) },
   )
-  DictComboField(
+  DictSelectField(
       label = "等级",
       value = form.grade,
       options = dicts.grades,
       loading = dicts.loading,
       onValueChange = { onForm(form.copy(grade = it)) },
   )
-  DictComboField(
+  DictSelectField(
       label = "牌号",
       value = form.brand,
       options = dicts.brands,
@@ -399,12 +399,14 @@ private fun SampleTextField(
 }
 
 /**
- * 四码表可输自由值下拉（brief 钉 ExposedDropdownMenuBox editable + 回显值不在选项集追加显示——web DictComboInput
- * 同语义，不静默清值）。码表源加载中→行内「加载中…」不渲染下拉区（web InlineLoading 同款门控）。
+ * 四码表纯下拉（2026-12-13 用户终裁「web 正典 DictSelect 纯下拉为准」——可输自由值形态退役，spec 2026-12-12
+ * 「可输自由值兜底」条款随之翻转）：readOnly 展示+点选弹菜单（MenuAnchorType.PrimaryNotEditable）； 首项「——」清值（选中写空串，web
+ * `<option value="">——</option>` 同语义）；既有值不在选项集→追加显示 不静默丢值（web `!known`
+ * 同款）。码表源加载中→行内「加载中…」不渲染下拉区（web InlineLoading 同款门控）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DictComboField(
+private fun DictSelectField(
     label: String,
     value: String,
     options: List<String>,
@@ -420,31 +422,42 @@ private fun DictComboField(
     return
   }
   var expanded by remember { mutableStateOf(false) }
-  val displayOptions =
-      if (value.isNotEmpty() && value !in options) listOf(value) + options else options
   ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
     OutlinedTextField(
         value = value,
-        onValueChange = {
-          onValueChange(it)
-          expanded = true
-        },
+        onValueChange = {},
+        readOnly = true,
         label = { Text(text = label) },
         singleLine = true,
-        modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable),
+        modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
     )
     ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-      displayOptions.forEach { option ->
+      dictSelectItems(value, options).forEach { item ->
         DropdownMenuItem(
-            text = { Text(text = option) },
+            text = { Text(text = item) },
             onClick = {
               expanded = false
-              onValueChange(option)
+              onValueChange(if (item == DICT_CLEAR_LABEL) "" else item)
             },
         )
       }
     }
   }
+}
+
+/** 「——」清值哨兵（web DictSelect 首项同款；选中写空串，不入码表/种子）。 */
+internal const val DICT_CLEAR_LABEL = "——"
+
+/**
+ * 纯下拉菜单项序列：首项「——」清值哨兵+（既有值不在选项集且非空→追加显示该值）+码表选项全集。 JVM 单测锚（DictSelectItemsTest）——web DictSelect
+ * 渲染面同构。
+ */
+internal fun dictSelectItems(value: String, options: List<String>): List<String> = buildList {
+  add(DICT_CLEAR_LABEL)
+  if (value.isNotEmpty() && value !in options) {
+    add(value)
+  }
+  addAll(options)
 }
 
 /** 日期字段（只读框+覆盖点击层→Material3 DatePickerDialog；UTC 取日防时区翻日，ReceiptScreens DateField 同构）。 */
