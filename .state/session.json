@@ -1,15 +1,16 @@
 {
   "schema": 1,
   "project": "lab-management-system-android",
-  "current_task": "参数候选墙塌缩与 web 正典对齐批（2026-12-13 用户裁令）——选中标准并集收进 ReceiptFormViewModel（selectedParamCodes+standardParamLinks 装载缝），回填/手选同一触发链，屏层并集 LaunchedEffect 退役；红先 3 新测挂 M03.F01.I02/I03，trace 重灌，gate exit 0",
+  "current_task": "2026-12-13 三批连收官：参数候选墙塌缩对齐 web（7f08d2a）+ 扫尾批三 WP（5daa0ac 新建按钮文案「新建」+filled 样式对齐提交钮 / 098a663 teardown·并行·钉面机械修 / 3f3708e PUT wire+ext 时序钉面），gate exit 0，未 push",
   "done": [
-    "接样单全字段表单+样品管理批收官（026f15b+终审 fix 波 8fcf88d，复审 Approved，最终构建减配 live 绿）",
-    "四码表控件终裁落地：DictComboField→DictSelectField 纯下拉（fe7ccf6，readOnly+「——」清值+echo-append 保留，Maestro 码表单步绿）",
-    "新建接样单入口恢复（eea6a4e，bf0d603 退役按钮回归，红先 ReceiptFormTargetTest，live 全链绿 4 截图，trace 新锚 M03.F01.I03/I02）",
-    "码表批② shared 摘键（4d42191）随 regen 波落地 android：生成模型无 tenantId（6e1df0c）",
-    "platformDictShimEngine 垫撤除（002bfac）：engine wrapper/repackCatalogResponse/injectTenantId/Content-Length 重钉整套删，catalog 接线回裸 engine，旧垫单测翻转红先，净删 91 行"
+    "列表头「新建」右对齐（d9778ec，行内 weight 弹簧，用户令；已装模拟器实机验证面）",
+    "参数候选墙塌缩与 web 正典对齐（7f08d2a）：选中标准并集收进 VM（selectedParamCodes+standardParamLinks 缝），回填/手选同一触发链，basis 快照防旧响应覆盖——「塌缩只在首选发生」live 指纹根修",
+    "扫尾批 WP-A（5daa0ac）：列表入口「新建接样单」→「新建」+ filled Button 样式与提交钮一致，receiptCreateEntrySpec() 规格缝收口",
+    "扫尾批 WP-B（098a663）：ReceiptForm/SampleManager 两 VM onCancel teardown+DisposableEffect、SampleManagerApis engine close、三源字典并行、links 并行 Promise.all 同构、夹具 null 伪影清除、assertTrue 钉、detekt 豁免收窄函数级",
+    "扫尾批 WP-C（3f3708e）：PUT wire 键集钉面（M03.F01.I04）+ ext 面板时序钉（VM 侧确定性）；校验错误按键清除=web 正典也无，双侧均无维持现状",
+    "此前同日：候选墙前账面=接样单批 026f15b+8fcf88d / 纯下拉 fe7ccf6 / 新建入口 eea6a4e / 摘键 regen 6e1df0c+002bfac（均已 push）"
   ],
-  "next": "等用户点头 push（0a8851a..002bfac 全链未 push）；suite gitlink 推进随码表批收官；后续批候选：接样单 PUT wire 测试/ext 面板时序/VM scope teardown sweep（终审 deferred）",
+  "next": "等用户点头 push（7f08d2a..3f3708e 四 commit）；suite gitlink 随批推进；遗留挂账=ReceiptsApi 生成 engine 无 close 缝（动生成器面另批）；下一轮 live 批补 Maestro 单步：退出重进候选墙即塌缩 + 新建按钮视觉",
   "open_questions": [],
   "dont": [
     "不要改 .harness/stack.json 让门变松",
@@ -17,9 +18,10 @@
     "Maestro hideKeyboard 规则收敛（两指纹合流）：IME 开着才可 hideKeyboard——IME 已闭时走 BACK 误关 ModalBottomSheet（保存静默丢失）；IME 覆盖保存条时 scrollUntilVisible 判可见但点按落 IME 静默丢失，inputText 后先 hideKeyboard 再点",
     "Maestro Text 断言精确匹配整节点；表单字段 label 带「 *」尾缀，选择器须 .* 正则收尾",
     "Maestro 每轮运行会变更服务端 fixture——重跑前必须 API 删单+重灌",
-    "模拟器冷启动软渲染 ~225s；adbd offline 挂死须 taskkill qemu 冷重启；gradle installDebug density/ABI 坑走 adb 直装",
+    "模拟器冷启动软渲染 ~225s；adbd offline 挂死须 taskkill qemu 冷重启；gradle installDebug density/ABI 坑走 adb 直装；长跑软渲染 ANR 频发=积卡，重启模拟器缓解",
+    "ReceiptFormSourcesTest 三源分页钉并行化后出现过一次性红（pageSize 断言假败）——隔离 --rerun-tasks + 全量门两连绿=偶发；若再复发先疑并行装载与 MockEngine fixture 捕获竞态，勿直接改断言",
     "ktor 响应体改写必须重钉 Content-Length（真链路指纹；本仓垫已撤，知识保留防复发）",
     "ktor engine 包装禁 by inner 委托（默认接口方法 install 绑定被调实例）"
   ],
-  "last_gate_passed_at": "2026-12-13T12:00:00+08:00"
+  "last_gate_passed_at": "2026-12-13"
 }
